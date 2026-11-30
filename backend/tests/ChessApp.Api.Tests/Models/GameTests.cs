@@ -276,12 +276,12 @@ public class GameTests
         Assert.False(isRepeat);
     }
 
-    // TimeOut
+    // CompleteByTimeOut
 
     [Theory]
     [InlineData(PieceColour.White)]
     [InlineData(PieceColour.Black)]
-    public void TimeOut_ZeroesThePlayersClockAndTheOpponentWins(PieceColour player)
+    public void CompleteByTimeOut_ZeroesThePlayersClockAndTheOpponentWins(PieceColour player)
     {
         // Arrange
         var now = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
@@ -296,7 +296,7 @@ public class GameTests
         };
 
         // Act
-        game.TimeOut(player, now);
+        game.CompleteByTimeOut(player, now);
 
         // Assert
         Assert.Equal(player == PieceColour.White ? 0 : 1_000, game.WhiteTimeRemainingMs);

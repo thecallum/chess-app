@@ -73,13 +73,10 @@ public class Game
             && CompletedAt is null;
     }
 
-    public virtual bool IsPlayersTurn(PieceColour playerColour)
-    {
-        // CurrentMove starts at 1. White plays the odd moves and black the even ones.
-        var colourToMove = CurrentMove % 2 == 1 ? PieceColour.White : PieceColour.Black;
+    public virtual bool IsPlayersTurn(PieceColour playerColour) => playerColour == ColourToMove();
 
-        return playerColour == colourToMove;
-    }
+    // CurrentMove starts at 1. White plays the odd moves and black the even ones.
+    public virtual PieceColour ColourToMove() => CurrentMove % 2 == 1 ? PieceColour.White : PieceColour.Black;
 
     // The time since the last move comes off the player's clock. All in milliseconds.
     public virtual int CalculateTimeRemaining(PieceColour playerColour, DateTime now)
@@ -136,7 +133,7 @@ public class Game
     }
 
     // The player ran out of time: their clock shows zero, and the opponent wins.
-    public virtual void TimeOut(PieceColour player, DateTime now)
+    public virtual void CompleteByTimeOut(PieceColour player, DateTime now)
     {
         if (player == PieceColour.White)
         {

@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Threading.Channels;
 using ChessApp.Api.Controllers.Responses;
 using ChessApp.Api.Hubs.Responses;
+using ChessApp.Api.Models;
 using ChessApp.Api.Tests.Gateways;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
@@ -259,6 +260,126 @@ public class GameHubApiTests : ApiTestBase
             Assert.Equal("Timeout", state.Result);
             Assert.Equal("white", state.Winner);
             Assert.Equal(0, state.BlackTimeRemainingMs);
+        }
+        await white.Connection.DisposeAsync();
+        await black.Connection.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task ConfirmGameEnd_WhenClockHasRunOut_SendsBothPlayersTheResult()
+    {
+        // Arrange
+        // 1. Sign in two guests.
+        var (creator, creatorCookie) = await Factory.NewPlayerWithCookieAsync();
+        var (opponent, opponentCookie) = await Factory.NewPlayerWithCookieAsync();
+
+        // 2. The creator makes a game as white, and the opponent joins it over REST.
+        var game = await CreateGameAsync(creator);
+        await JoinGameAsync(opponent, game.Code);
+
+        // 3. Both open a hub connection and connect to the game.
+        var white = await ConnectAsync(creatorCookie);
+        var black = await ConnectAsync(opponentCookie);
+        await white.Connection.InvokeAsync("ConnectToGame", game.GameId);
+        await black.Connection.InvokeAsync("ConnectToGame", game.GameId);
+
+        // 4. Each receives the current state in reply. Read it so the next one is fresh.
+        await NextStateAsync(white);
+        await NextStateAsync(black);
+
+        // 5. White plays the first move, which starts black's clock.
+        await white.Connection.InvokeAsync("SendMove", game.GameId, 1, "{e2 - e4}");
+        await NextStateAsync(white);
+        await NextStateAsync(black);
+
+        // 6. Pretend black has been thinking for an hour, far longer than their ten
+        //    minutes, by moving the last move's time back in the database.
+        await using (var db = _postgres.CreateContext())
+        {
+            await db.Games
+                .Where(g => g.Id == game.GameId)
+                .ExecuteUpdateAsync(s => s.SetProperty(g => g.LastMoveAt, DateTime.UtcNow.AddHours(-1)));
+        }
+
+        // Act: white's clock shows black at zero, so white confirms the game has ended.
+        await white.Connection.InvokeAsync("ConfirmGameEnd", game.GameId);
+
+        // Assert: both are told white won on time.
+        var whiteState = await NextStateAsync(white);
+        var blackState = await NextStateAsync(black);
+        foreach (var state in new[] { whiteState, blackState })
+        {
+            Assert.Equal("completed", state.Status);
+            Assert.Equal("Timeout", state.Result);
+            Assert.Equal("white", state.Winner);
+            Assert.Equal(0, state.BlackTimeRemainingMs);
+        }
+        await white.Connection.DisposeAsync();
+        await black.Connection.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task ConfirmGameEnd_WhenBothPlayersConfirmAtOnce_BothSucceedAndTheGameEndsOnce()
+    {
+        // Arrange
+        // 1. Sign in two guests.
+        var (creator, creatorCookie) = await Factory.NewPlayerWithCookieAsync();
+        var (opponent, opponentCookie) = await Factory.NewPlayerWithCookieAsync();
+
+        // 2. The creator makes a game as white, and the opponent joins it over REST.
+        var game = await CreateGameAsync(creator);
+        await JoinGameAsync(opponent, game.Code);
+
+        // 3. Both open a hub connection and connect to the game.
+        var white = await ConnectAsync(creatorCookie);
+        var black = await ConnectAsync(opponentCookie);
+        await white.Connection.InvokeAsync("ConnectToGame", game.GameId);
+        await black.Connection.InvokeAsync("ConnectToGame", game.GameId);
+
+        // 4. Each receives the current state in reply. Read it so the next one is fresh.
+        await NextStateAsync(white);
+        await NextStateAsync(black);
+
+        // 5. White plays the first move, which starts black's clock.
+        await white.Connection.InvokeAsync("SendMove", game.GameId, 1, "{e2 - e4}");
+        await NextStateAsync(white);
+        await NextStateAsync(black);
+
+        // 6. Pretend black has been thinking for an hour, far longer than their ten
+        //    minutes, by moving the last move's time back in the database.
+        await using (var db = _postgres.CreateContext())
+        {
+            await db.Games
+                .Where(g => g.Id == game.GameId)
+                .ExecuteUpdateAsync(s => s.SetProperty(g => g.LastMoveAt, DateTime.UtcNow.AddHours(-1)));
+        }
+
+        // Act: both clocks hit zero, so both players confirm at the same time.
+        var exception = await Record.ExceptionAsync(() => Task.WhenAll(
+            white.Connection.InvokeAsync("ConfirmGameEnd", game.GameId),
+            black.Connection.InvokeAsync("ConfirmGameEnd", game.GameId)));
+
+        // Assert
+        // 1. Neither call fails.
+        Assert.Null(exception);
+
+        // 2. Both are told white won on time.
+        var whiteState = await NextStateAsync(white);
+        var blackState = await NextStateAsync(black);
+        foreach (var state in new[] { whiteState, blackState })
+        {
+            Assert.Equal("completed", state.Status);
+            Assert.Equal("Timeout", state.Result);
+            Assert.Equal("white", state.Winner);
+        }
+
+        // 3. The stored game was completed once, with the same result.
+        await using (var db = _postgres.CreateContext())
+        {
+            var stored = await db.Games.SingleAsync(g => g.Id == game.GameId);
+            Assert.Equal(GameStatus.Completed, stored.Status);
+            Assert.Equal(GameResult.Timeout, stored.Result);
+            Assert.Equal(0, stored.BlackTimeRemainingMs);
         }
         await white.Connection.DisposeAsync();
         await black.Connection.DisposeAsync();
