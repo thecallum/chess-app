@@ -18,6 +18,8 @@ function useTimerInterval(timerIsRunning: boolean) {
   return now;
 }
 
+const TIME_UP_RETRY_MS = 2_000;
+
 export function useTimer(
   state: GameStateMessage | undefined,
   onTimeUp: () => void,
@@ -40,8 +42,15 @@ export function useTimer(
     (white.running && white.ms === 0) || (black.running && black.ms === 0);
 
   // Trigger timeup event
+  // Asks the server to end the game, then asks again every few seconds until it
+  // does. The device clock can be slightly ahead of the server's, so the first
+  // ask may come too early. Stops once the game ends and the clock stops running.
   useEffect(() => {
-    if (timeIsUp) onTimeUp();
+    if (!timeIsUp) return;
+
+    onTimeUp();
+    const retry = setInterval(onTimeUp, TIME_UP_RETRY_MS);
+    return () => clearInterval(retry);
   }, [timeIsUp, onTimeUp]);
 
   return { white, black };

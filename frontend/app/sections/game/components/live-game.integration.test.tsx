@@ -396,8 +396,9 @@ describe("LiveGame", () => {
       expect(server.connection.confirmGameEnd).not.toHaveBeenCalled();
 
       // Act
-      // 1. The clock runs out, and keeps ticking at zero.
-      act(() => vi.advanceTimersByTime(3_000));
+      // 1. The clock runs out, so the server is asked to end the game.
+      act(() => vi.advanceTimersByTime(1_000));
+      expect(server.connection.confirmGameEnd).toHaveBeenCalledOnce();
 
       // 2. The server agrees and sends the result.
       server.sendState(
@@ -412,8 +413,10 @@ describe("LiveGame", () => {
         }),
       );
 
+      act(() => vi.advanceTimersByTime(4_000));
+
       // Assert
-      // 1. The server was asked once.
+      // 1. With the game over, the server isn't asked again.
       expect(server.connection.confirmGameEnd).toHaveBeenCalledOnce();
 
       // 2. The clock shows zero and the game is over.

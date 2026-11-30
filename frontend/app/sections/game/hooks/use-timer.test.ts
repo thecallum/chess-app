@@ -162,14 +162,44 @@ describe("useTimer", () => {
       expect(onTimeUp).not.toHaveBeenCalled();
     });
 
-    it("calls onTimeUp once when the running clock reaches zero", () => {
+    it("calls onTimeUp when the running clock reaches zero", () => {
       // Arrange
       const onTimeUp = vi.fn();
       mockWhiteRunningOutOfTime();
       renderTimer(gameState(), onTimeUp);
 
-      // Act: past zero, and on for more ticks at zero.
-      act(() => vi.advanceTimersByTime(3_000));
+      // Act
+      act(() => vi.advanceTimersByTime(1_000));
+
+      // Assert
+      expect(onTimeUp).toHaveBeenCalledOnce();
+    });
+
+    it("calls onTimeUp again every 2 seconds while the clock stays at zero", () => {
+      // Arrange: the clock has just reached zero.
+      const onTimeUp = vi.fn();
+      mockWhiteRunningOutOfTime();
+      renderTimer(gameState(), onTimeUp);
+      act(() => vi.advanceTimersByTime(1_000));
+
+      // Act
+      act(() => vi.advanceTimersByTime(4_000));
+
+      // Assert
+      expect(onTimeUp).toHaveBeenCalledTimes(3);
+    });
+
+    it("stops calling onTimeUp once the game ends", () => {
+      // Arrange: the clock has just reached zero.
+      const onTimeUp = vi.fn();
+      mockWhiteRunningOutOfTime();
+      const { rerender } = renderTimer(gameState(), onTimeUp);
+      act(() => vi.advanceTimersByTime(1_000));
+
+      // Act: the game ends, so the clock stops running.
+      mockTimersRunning(false, false);
+      rerender({ state: gameState({ status: "completed" }) });
+      act(() => vi.advanceTimersByTime(4_000));
 
       // Assert
       expect(onTimeUp).toHaveBeenCalledOnce();
