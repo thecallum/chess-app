@@ -19,6 +19,7 @@ export function LiveGame({ game }: { game: Game }) {
     inCheck,
     canMove,
     play,
+    confirmGameEnd,
   } = useLiveGame(game);
 
   return (
@@ -42,7 +43,7 @@ export function LiveGame({ game }: { game: Game }) {
         ) : (
           <div />
         )}
-        <GameTimer state={state} colour={colour} />
+        <GameTimer state={state} colour={colour} onTimeUp={confirmGameEnd} />
         <div className="relative aspect-square w-full">
           {optimisticState ? (
             <ChessBoard

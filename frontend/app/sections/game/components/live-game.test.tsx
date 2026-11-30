@@ -56,6 +56,7 @@ function mockHandler({
     inCheck: false,
     canMove: true,
     play: vi.fn(),
+    confirmGameEnd: vi.fn(),
   });
 }
 

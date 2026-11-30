@@ -18,20 +18,31 @@ function useTimerInterval(timerIsRunning: boolean) {
   return now;
 }
 
-export function useTimer(state: GameStateMessage | undefined) {
+export function useTimer(
+  state: GameStateMessage | undefined,
+  onTimeUp: () => void,
+) {
   const whiteTimerIsRunning = playerTimerIsRunning(state, "white");
   const blackTimerIsRunning = playerTimerIsRunning(state, "black");
 
   const now = useTimerInterval(whiteTimerIsRunning || blackTimerIsRunning);
 
-  return {
-    white: {
-      ms: timeLeftInMs(state, "white", now, whiteTimerIsRunning),
-      running: whiteTimerIsRunning,
-    },
-    black: {
-      ms: timeLeftInMs(state, "black", now, blackTimerIsRunning),
-      running: blackTimerIsRunning,
-    },
+  const white = {
+    ms: timeLeftInMs(state, "white", now, whiteTimerIsRunning),
+    running: whiteTimerIsRunning,
   };
+  const black = {
+    ms: timeLeftInMs(state, "black", now, blackTimerIsRunning),
+    running: blackTimerIsRunning,
+  };
+
+  const timeIsUp =
+    (white.running && white.ms === 0) || (black.running && black.ms === 0);
+
+  // Trigger timeup event
+  useEffect(() => {
+    if (timeIsUp) onTimeUp();
+  }, [timeIsUp, onTimeUp]);
+
+  return { white, black };
 }

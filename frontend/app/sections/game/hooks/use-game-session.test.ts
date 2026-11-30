@@ -23,6 +23,7 @@ function createFakeConnection() {
     start: vi.fn(() => started),
     stop: vi.fn(() => Promise.resolve()),
     sendMove: vi.fn(() => Promise.resolve()),
+    confirmGameEnd: vi.fn(() => Promise.resolve()),
     onGameState: vi.fn((handler) => (onGameState = handler)),
     onStatusChange: vi.fn((handler) => (onStatusChange = handler)),
   };
@@ -203,6 +204,47 @@ describe("useGameSession", () => {
 
       // Assert
       expect(moveResult).toEqual({ ok: false, error: "illegal_move" });
+    });
+  });
+
+  describe("confirmGameEnd", () => {
+    it("asks the connection to confirm the game has ended", () => {
+      // Arrange
+      const fake = setup();
+      const { result } = renderHook(() => useGameSession("g1"));
+
+      // Act
+      result.current.confirmGameEnd();
+
+      // Assert
+      expect(fake.connection.confirmGameEnd).toHaveBeenCalledOnce();
+    });
+
+    it("logs the error when the request fails", async () => {
+      // Arrange
+      const fake = setup();
+      const error = new Error("access_denied");
+      fake.connection.confirmGameEnd.mockRejectedValue(error);
+      const { result } = renderHook(() => useGameSession("g1"));
+
+      // Act
+      await act(async () => result.current.confirmGameEnd());
+
+      // Assert
+      expect(console.error).toHaveBeenCalledWith(error);
+    });
+
+    it("stays the same function between renders", () => {
+      // Arrange
+      const fake = setup();
+      const { result } = renderHook(() => useGameSession("g1"));
+      const first = result.current.confirmGameEnd;
+
+      // Act
+      fake.emitState(gameState());
+
+      // Assert
+      expect(result.current.confirmGameEnd).toBe(first);
     });
   });
 });

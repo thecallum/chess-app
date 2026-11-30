@@ -29,10 +29,21 @@ function mockTimersRunning(white: boolean, black: boolean) {
   );
 }
 
-function renderTimer(state: GameStateMessage | undefined) {
-  return renderHook((props) => useTimer(props.state), {
+function renderTimer(
+  state: GameStateMessage | undefined,
+  onTimeUp: () => void = () => {},
+) {
+  return renderHook((props) => useTimer(props.state, onTimeUp), {
     initialProps: { state },
   });
+}
+
+// White's running clock has one second left at START and counts down from there.
+function mockWhiteRunningOutOfTime() {
+  mockTimersRunning(true, false);
+  vi.mocked(timeLeftInMs).mockImplementation((_state, side, now) =>
+    side === "white" ? Math.max(0, 1_000 - (now - START)) : 300_000,
+  );
 }
 
 describe("useTimer", () => {
@@ -135,5 +146,46 @@ describe("useTimer", () => {
     expect(timeLeftInMs).toHaveBeenCalledWith(state, "black", START, false);
     expect(result.current.white.ms).toBe(120_000);
     expect(result.current.black.ms).toBe(90_000);
+  });
+
+  describe("time up", () => {
+    it("doesn't call onTimeUp while there is time left", () => {
+      // Arrange
+      const onTimeUp = vi.fn();
+      mockWhiteRunningOutOfTime();
+      renderTimer(gameState(), onTimeUp);
+
+      // Act
+      act(() => vi.advanceTimersByTime(800));
+
+      // Assert
+      expect(onTimeUp).not.toHaveBeenCalled();
+    });
+
+    it("calls onTimeUp once when the running clock reaches zero", () => {
+      // Arrange
+      const onTimeUp = vi.fn();
+      mockWhiteRunningOutOfTime();
+      renderTimer(gameState(), onTimeUp);
+
+      // Act: past zero, and on for more ticks at zero.
+      act(() => vi.advanceTimersByTime(3_000));
+
+      // Assert
+      expect(onTimeUp).toHaveBeenCalledOnce();
+    });
+
+    it("doesn't call onTimeUp for a clock at zero that isn't running", () => {
+      // Arrange
+      const onTimeUp = vi.fn();
+      mockTimersRunning(false, false);
+      vi.mocked(timeLeftInMs).mockReturnValue(0);
+
+      // Act
+      renderTimer(gameState({ status: "completed" }), onTimeUp);
+
+      // Assert
+      expect(onTimeUp).not.toHaveBeenCalled();
+    });
   });
 });

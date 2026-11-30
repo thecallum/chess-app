@@ -46,7 +46,12 @@ function mockSession({
   connectionStatus?: ConnectionStatus;
   move?: (...args: unknown[]) => Promise<MoveResult>;
 }) {
-  vi.mocked(useGameSession).mockReturnValue({ state, connectionStatus, move });
+  vi.mocked(useGameSession).mockReturnValue({
+    state,
+    connectionStatus,
+    move,
+    confirmGameEnd: vi.fn(),
+  });
 }
 
 function deferredMove() {

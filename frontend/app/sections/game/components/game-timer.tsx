@@ -6,11 +6,13 @@ import { formatTime } from "../lib/clocks";
 export function GameTimer({
   state,
   colour,
+  onTimeUp,
 }: {
   state: GameStateMessage | undefined;
   colour: Colour;
+  onTimeUp: () => void;
 }) {
-  const timer = useTimer(state);
+  const timer = useTimer(state, onTimeUp);
 
   // Before GameState arrives, empty bars of the same height keep the layout still.
   if (!state) {
