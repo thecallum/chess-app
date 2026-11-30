@@ -19,6 +19,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:Default", _connectionString);
+        // So a scheduled run can't change a game mid-test.
+        builder.UseSetting("Scheduler:Enabled", "false");
     }
 
     // A client with its own cookie jar, so each one acts as a separate player.

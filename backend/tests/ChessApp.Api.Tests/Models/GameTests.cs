@@ -307,6 +307,68 @@ public class GameTests
         Assert.Equal(now, game.CompletedAt);
     }
 
+    // TryCompleteByTimeOut
+
+    private static readonly DateTime TimeOutNow = new(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+
+    // An in-progress game on move 2 (black to move), where white moved a minute
+    // before TimeOutNow and black then had the given time left.
+    private static Game NewGameWithBlackToMove(int blackTimeLeftMs, GameStatus status = GameStatus.InProgress) =>
+        new(Guid.NewGuid(), PieceColour.White)
+        {
+            BlackClientId = Guid.NewGuid(),
+            Status = status,
+            CurrentMove = 2,
+            LastMoveAt = TimeOutNow.AddMinutes(-1),
+            BlackTimeRemainingMs = blackTimeLeftMs,
+        };
+
+    [Fact]
+    public void TryCompleteByTimeOut_WhenPlayerToMoveHasRunOutOfTime_CompletesTheGame()
+    {
+        // Arrange
+        var game = NewGameWithBlackToMove(blackTimeLeftMs: 60_000);
+
+        // Act
+        var completed = game.TryCompleteByTimeOut(TimeOutNow);
+
+        // Assert
+        Assert.True(completed);
+        Assert.Equal(GameStatus.Completed, game.Status);
+        Assert.Equal(GameResult.Timeout, game.Result);
+        Assert.Equal(game.WhiteClientId, game.WinningPlayerId);
+        Assert.Equal(0, game.BlackTimeRemainingMs);
+    }
+
+    [Fact]
+    public void TryCompleteByTimeOut_WhenPlayerToMoveHasTimeLeft_DoesNothing()
+    {
+        // Arrange
+        var game = NewGameWithBlackToMove(blackTimeLeftMs: 60_001);
+
+        // Act
+        var completed = game.TryCompleteByTimeOut(TimeOutNow);
+
+        // Assert
+        Assert.False(completed);
+        Assert.Equal(GameStatus.InProgress, game.Status);
+        Assert.Null(game.Result);
+    }
+
+    [Fact]
+    public void TryCompleteByTimeOut_WhenGameNotActive_DoesNothing()
+    {
+        // Arrange
+        var game = NewGameWithBlackToMove(blackTimeLeftMs: 60_000, GameStatus.Completed);
+
+        // Act
+        var completed = game.TryCompleteByTimeOut(TimeOutNow);
+
+        // Assert
+        Assert.False(completed);
+        Assert.Null(game.Result);
+    }
+
     // Complete
 
     [Fact]

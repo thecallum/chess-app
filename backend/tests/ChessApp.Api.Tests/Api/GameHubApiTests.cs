@@ -1,8 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
-using System.Threading.Channels;
-using ChessApp.Api.Controllers.Responses;
-using ChessApp.Api.Hubs.Responses;
 using ChessApp.Api.Models;
 using ChessApp.Api.Tests.Gateways;
 using Microsoft.AspNetCore.SignalR;
@@ -17,52 +13,11 @@ namespace ChessApp.Api.Tests.Api;
 [Collection(PostgresCollection.Name)]
 public class GameHubApiTests : ApiTestBase
 {
-    // How long to wait for an event before failing, so a missing event can't hang the run.
-    private static readonly TimeSpan EventTimeout = TimeSpan.FromSeconds(5);
-
     private readonly PostgresFixture _postgres;
 
     public GameHubApiTests(PostgresFixture postgres) : base(postgres)
     {
         _postgres = postgres;
-    }
-
-    // A hub connection that records every GameState it receives, in order.
-    private sealed record HubClient(HubConnection Connection, ChannelReader<GameStateResponse> States);
-
-    private async Task<HubClient> ConnectAsync(string cookie)
-    {
-        var connection = Factory.NewHubConnection(cookie);
-        var states = Channel.CreateUnbounded<GameStateResponse>();
-        connection.On<GameStateResponse>("GameState", state => states.Writer.TryWrite(state));
-        await connection.StartAsync();
-        return new HubClient(connection, states.Reader);
-    }
-
-    private static async Task<GameStateResponse> NextStateAsync(HubClient client)
-    {
-        using var timeout = new CancellationTokenSource(EventTimeout);
-        try
-        {
-            return await client.States.ReadAsync(timeout.Token);
-        }
-        catch (OperationCanceledException)
-        {
-            throw new TimeoutException($"No GameState received within {EventTimeout.TotalSeconds}s.");
-        }
-    }
-
-    private static async Task<GameResponse> CreateGameAsync(HttpClient player)
-    {
-        var response = await player.PostAsJsonAsync("/api/games", new { colour = "White" });
-        response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<GameResponse>())!;
-    }
-
-    private static async Task JoinGameAsync(HttpClient player, string code)
-    {
-        var response = await player.PostAsJsonAsync("/api/games/join", new { code });
-        response.EnsureSuccessStatusCode();
     }
 
     [Fact]

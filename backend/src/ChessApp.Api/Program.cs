@@ -4,8 +4,10 @@ using ChessApp.Api.Gateways;
 using ChessApp.Api.Gateways.Interfaces;
 using ChessApp.Api.Hubs;
 using ChessApp.Api.Middleware;
+using ChessApp.Api.Scheduler;
 using ChessApp.Api.UseCases;
 using ChessApp.Api.UseCases.Interfaces;
+using Coravel;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.EntityFrameworkCore;
 
@@ -35,8 +37,21 @@ builder.Services.AddScoped<IGetGameUseCase, GetGameUseCase>();
 builder.Services.AddScoped<IConnectToGameUseCase, ConnectToGameUseCase>();
 builder.Services.AddScoped<ISendMoveUseCase, SendMoveUseCase>();
 builder.Services.AddScoped<IConfirmGameEndUseCase, ConfirmGameEndUseCase>();
+builder.Services.AddScoped<IEndTimedOutGamesUseCase, EndTimedOutGamesUseCase>();
+builder.Services.AddScheduler();
+builder.Services.AddTransient<EndTimedOutGamesJob>();
 
 var app = builder.Build();
+
+// On unless Scheduler:Enabled is false. The API tests turn it off and run jobs themselves.
+if (app.Configuration.GetValue("Scheduler:Enabled", true))
+{
+    // PreventOverlapping: if a run is still going when the next is due, that next run is skipped.
+    app.Services.UseScheduler(scheduler =>
+        scheduler.Schedule<EndTimedOutGamesJob>()
+            .EveryFiveMinutes()
+            .PreventOverlapping(nameof(EndTimedOutGamesJob)));
+}
 
 app.UseCsrfProtection();
 

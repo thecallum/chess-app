@@ -132,6 +132,19 @@ public class Game
         return lastMover == playerColour && Moves[^1] == move;
     }
 
+    // Completes the game if it's active and the player to move has run out of time.
+    // Returns whether it did.
+    public virtual bool TryCompleteByTimeOut(DateTime now)
+    {
+        if (!IsGameActive()) return false;
+
+        var colourToMove = ColourToMove();
+        if (CalculateTimeRemaining(colourToMove, now) > 0) return false;
+
+        CompleteByTimeOut(colourToMove, now);
+        return true;
+    }
+
     // The player ran out of time: their clock shows zero, and the opponent wins.
     public virtual void CompleteByTimeOut(PieceColour player, DateTime now)
     {

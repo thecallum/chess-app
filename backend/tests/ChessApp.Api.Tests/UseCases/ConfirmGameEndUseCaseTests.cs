@@ -5,8 +5,8 @@ using Moq;
 
 namespace ChessApp.Api.Tests.UseCases;
 
-// Game's checks (IsParticipant, IsGameActive, ColourToMove, CalculateTimeRemaining)
-// are mocked here, and their own logic is tested in GameTests.
+// Game's IsParticipant and TryCompleteByTimeOut are mocked here, and their own logic
+// is tested in GameTests.
 public class ConfirmGameEndUseCaseTests
 {
     private static readonly DateTimeOffset Now = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
@@ -22,15 +22,13 @@ public class ConfirmGameEndUseCaseTests
     private ConfirmGameEndUseCase NewUseCase() =>
         new(_gateway.Object, _timeProvider.Object, _gameNotifier.Object);
 
-    // An active game with black to move, white calling, and the clock fixed at Now.
-    // The gateway returns it. Tests set black's time remaining.
-    private Mock<Game> NewActiveGame()
+    // A game with white calling, and the clock fixed at Now. The gateway returns it.
+    // Tests set whether it times out.
+    private Mock<Game> NewGame()
     {
         var game = new Mock<Game>(_white, PieceColour.White, null);
         game.Object.BlackClientId = _black;
         game.Setup(g => g.IsParticipant(_white)).Returns(true);
-        game.Setup(g => g.IsGameActive()).Returns(true);
-        game.Setup(g => g.ColourToMove()).Returns(PieceColour.Black);
         _gateway.Setup(g => g.GetGameByIdAsync(game.Object.Id)).ReturnsAsync(game.Object);
         _timeProvider.Setup(t => t.GetUtcNow()).Returns(Now);
         return game;
@@ -71,26 +69,25 @@ public class ConfirmGameEndUseCaseTests
     public async Task Execute_WhenNotTimedOut_ReturnsNoErrorAndSendsNothing()
     {
         // Arrange
-        var game = NewActiveGame();
-        game.Setup(g => g.CalculateTimeRemaining(PieceColour.Black, Now.UtcDateTime)).Returns(1);
+        var game = NewGame();
+        game.Setup(g => g.TryCompleteByTimeOut(Now.UtcDateTime)).Returns(false);
 
         // Act
         var result = await NewUseCase().ExecuteAsync(_white, game.Object.Id);
 
         // Assert
         Assert.Null(result.Error);
-        game.Verify(g => g.CompleteByTimeOut(It.IsAny<PieceColour>(), It.IsAny<DateTime>()), Times.Never);
         _gateway.Verify(g => g.SaveAsync(It.IsAny<Game>(), It.IsAny<int>()), Times.Never);
         _gameNotifier.Verify(n => n.SendGameStateAsync(It.IsAny<Game>()), Times.Never);
         _gameNotifier.Verify(n => n.SendGameStateAsync(It.IsAny<Game>(), It.IsAny<Guid>()), Times.Never);
     }
 
     [Fact]
-    public async Task Execute_WhenTimedOut_TimesOutThePlayerToMove()
+    public async Task Execute_WhenTimedOut_CompletesAndSavesTheGame()
     {
         // Arrange
-        var game = NewActiveGame();
-        game.Setup(g => g.CalculateTimeRemaining(PieceColour.Black, Now.UtcDateTime)).Returns(0);
+        var game = NewGame();
+        game.Setup(g => g.TryCompleteByTimeOut(Now.UtcDateTime)).Returns(true);
         _gateway.Setup(g => g.SaveAsync(game.Object, 1)).ReturnsAsync(true);
 
         // Act
@@ -98,7 +95,7 @@ public class ConfirmGameEndUseCaseTests
 
         // Assert
         Assert.Null(result.Error);
-        game.Verify(g => g.CompleteByTimeOut(PieceColour.Black, Now.UtcDateTime), Times.Once);
+        game.Verify(g => g.TryCompleteByTimeOut(Now.UtcDateTime), Times.Once);
         _gateway.Verify(g => g.SaveAsync(game.Object, 1), Times.Once);
     }
 
@@ -106,8 +103,8 @@ public class ConfirmGameEndUseCaseTests
     public async Task Execute_WhenTimedOut_SendsGameState()
     {
         // Arrange
-        var game = NewActiveGame();
-        game.Setup(g => g.CalculateTimeRemaining(PieceColour.Black, Now.UtcDateTime)).Returns(0);
+        var game = NewGame();
+        game.Setup(g => g.TryCompleteByTimeOut(Now.UtcDateTime)).Returns(true);
         _gateway.Setup(g => g.SaveAsync(game.Object, 1)).ReturnsAsync(true);
 
         // Act
@@ -121,8 +118,8 @@ public class ConfirmGameEndUseCaseTests
     public async Task Execute_WhenTimedOut_ButGameAlreadyChanged_ReturnsNoErrorAndSendsNothing()
     {
         // Arrange
-        var game = NewActiveGame();
-        game.Setup(g => g.CalculateTimeRemaining(PieceColour.Black, Now.UtcDateTime)).Returns(0);
+        var game = NewGame();
+        game.Setup(g => g.TryCompleteByTimeOut(Now.UtcDateTime)).Returns(true);
         _gateway.Setup(g => g.SaveAsync(game.Object, 1)).ReturnsAsync(false);
 
         // Act

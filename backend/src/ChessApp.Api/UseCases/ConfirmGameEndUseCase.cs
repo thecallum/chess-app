@@ -35,12 +35,7 @@ public sealed class ConfirmGameEndUseCase : IConfirmGameEndUseCase
 
         if (!game.IsParticipant(playerId)) return new(null, ConfirmGameEndError.AccessDenied);
 
-        var colourToMove = game.ColourToMove();
-        var hasTimedOut = game.IsGameActive() && game.CalculateTimeRemaining(colourToMove, now) <= 0;
-
-        if (!hasTimedOut) return new(game, null);
-
-        game.CompleteByTimeOut(colourToMove, now);
+        if (!game.TryCompleteByTimeOut(now)) return new(game, null);
 
         // False means a move or the other player's confirm got there first, and that
         // already sent both players the new state.
