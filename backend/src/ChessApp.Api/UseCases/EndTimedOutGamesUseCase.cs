@@ -58,7 +58,7 @@ public sealed class EndTimedOutGamesUseCase : IEndTimedOutGamesUseCase
         if (!game.TryCompleteByTimeOut(now)) return false;
 
         // False means a move or a client's ConfirmGameEnd got there first.
-        if (!await _gamesGateway.SaveAsync(game, game.CurrentMove)) return false;
+        if (!await _gamesGateway.SaveMoveAsync(game, game.CurrentMove)) return false;
 
         await _gameNotifier.SendGameStateAsync(game);
 

@@ -39,7 +39,7 @@ public sealed class ConfirmGameEndUseCase : IConfirmGameEndUseCase
 
         // False means a move or the other player's confirm got there first, and that
         // already sent both players the new state.
-        if (!await _gamesGateway.SaveAsync(game, game.CurrentMove)) return new(game, null);
+        if (!await _gamesGateway.SaveMoveAsync(game, game.CurrentMove)) return new(game, null);
 
         await _gameNotifier.SendGameStateAsync(game);
 

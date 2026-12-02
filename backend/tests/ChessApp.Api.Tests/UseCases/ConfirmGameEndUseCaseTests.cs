@@ -77,7 +77,7 @@ public class ConfirmGameEndUseCaseTests
 
         // Assert
         Assert.Null(result.Error);
-        _gateway.Verify(g => g.SaveAsync(It.IsAny<Game>(), It.IsAny<int>()), Times.Never);
+        _gateway.Verify(g => g.SaveMoveAsync(It.IsAny<Game>(), It.IsAny<int>()), Times.Never);
         _gameNotifier.Verify(n => n.SendGameStateAsync(It.IsAny<Game>()), Times.Never);
         _gameNotifier.Verify(n => n.SendGameStateAsync(It.IsAny<Game>(), It.IsAny<Guid>()), Times.Never);
     }
@@ -88,7 +88,7 @@ public class ConfirmGameEndUseCaseTests
         // Arrange
         var game = NewGame();
         game.Setup(g => g.TryCompleteByTimeOut(Now.UtcDateTime)).Returns(true);
-        _gateway.Setup(g => g.SaveAsync(game.Object, 1)).ReturnsAsync(true);
+        _gateway.Setup(g => g.SaveMoveAsync(game.Object, 1)).ReturnsAsync(true);
 
         // Act
         var result = await NewUseCase().ExecuteAsync(_white, game.Object.Id);
@@ -96,7 +96,7 @@ public class ConfirmGameEndUseCaseTests
         // Assert
         Assert.Null(result.Error);
         game.Verify(g => g.TryCompleteByTimeOut(Now.UtcDateTime), Times.Once);
-        _gateway.Verify(g => g.SaveAsync(game.Object, 1), Times.Once);
+        _gateway.Verify(g => g.SaveMoveAsync(game.Object, 1), Times.Once);
     }
 
     [Fact]
@@ -105,7 +105,7 @@ public class ConfirmGameEndUseCaseTests
         // Arrange
         var game = NewGame();
         game.Setup(g => g.TryCompleteByTimeOut(Now.UtcDateTime)).Returns(true);
-        _gateway.Setup(g => g.SaveAsync(game.Object, 1)).ReturnsAsync(true);
+        _gateway.Setup(g => g.SaveMoveAsync(game.Object, 1)).ReturnsAsync(true);
 
         // Act
         await NewUseCase().ExecuteAsync(_white, game.Object.Id);
@@ -120,7 +120,7 @@ public class ConfirmGameEndUseCaseTests
         // Arrange
         var game = NewGame();
         game.Setup(g => g.TryCompleteByTimeOut(Now.UtcDateTime)).Returns(true);
-        _gateway.Setup(g => g.SaveAsync(game.Object, 1)).ReturnsAsync(false);
+        _gateway.Setup(g => g.SaveMoveAsync(game.Object, 1)).ReturnsAsync(false);
 
         // Act
         var result = await NewUseCase().ExecuteAsync(_white, game.Object.Id);

@@ -56,7 +56,6 @@ function mockSession({
    
     move,
     resign,
- ,
     confirmGameEnd: vi.fn(),
   });
 }
