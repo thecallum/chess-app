@@ -16,6 +16,7 @@ public class GameHubTests
     private readonly Mock<IConnectToGameUseCase> _connectToGameUseCase = new();
     private readonly Mock<ISendMoveUseCase> _sendMoveUseCase = new();
     private readonly Mock<IResignUseCase> _resignUseCase = new();
+    private readonly Mock<IConfirmGameEndUseCase> _confirmGameEndUseCase = new();
 
     // What SignalR normally gives a hub: the caller's connection and user, the
     // groups, and the clients to send to.
@@ -41,6 +42,7 @@ public class GameHubTests
             NullLogger<GameHub>.Instance,
             _connectToGameUseCase.Object,
             _sendMoveUseCase.Object,
+            _confirmGameEndUseCase.Object,
             _resignUseCase.Object)
         {
             Context = _context.Object,
@@ -171,6 +173,42 @@ public class GameHubTests
         // Assert
         Assert.Null(exception);
         _sendMoveUseCase.Verify(u => u.ExecuteAsync(_playerId, game.Id, 1, AMove), Times.Once);
+    }
+
+    // ConfirmGameEnd
+
+    [Theory]
+    [InlineData(ConfirmGameEndError.NotFound, "not_found")]
+    [InlineData(ConfirmGameEndError.AccessDenied, "access_denied")]
+    public async Task ConfirmGameEnd_WhenUseCaseReturnsAnError_ThrowsTheMatchingMessage(
+        ConfirmGameEndError error, string expectedMessage)
+    {
+        // Arrange
+        var gameId = Guid.NewGuid();
+        _confirmGameEndUseCase.Setup(u => u.ExecuteAsync(_playerId, gameId))
+            .ReturnsAsync(new ConfirmGameEndResult(null, error));
+
+        // Act
+        var exception = await Assert.ThrowsAsync<HubException>(() => NewHub().ConfirmGameEnd(gameId));
+
+        // Assert
+        Assert.Equal(expectedMessage, exception.Message);
+    }
+
+    [Fact]
+    public async Task ConfirmGameEnd_WhenNoError_CompletesWithoutAnError()
+    {
+        // Arrange
+        var game = new Game(_playerId, PieceColour.White);
+        _confirmGameEndUseCase.Setup(u => u.ExecuteAsync(_playerId, game.Id))
+            .ReturnsAsync(new ConfirmGameEndResult(game, null));
+
+        // Act
+        var exception = await Record.ExceptionAsync(() => NewHub().ConfirmGameEnd(game.Id));
+
+        // Assert
+        Assert.Null(exception);
+        _confirmGameEndUseCase.Verify(u => u.ExecuteAsync(_playerId, game.Id), Times.Once);
     }
 
     // Resign

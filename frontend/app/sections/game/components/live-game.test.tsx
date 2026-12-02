@@ -69,6 +69,7 @@ function mockHandler({
     canResign,
     play: vi.fn(),
     resign,
+    confirmGameEnd: vi.fn(),
   });
 }
 

@@ -21,6 +21,7 @@ export function LiveGame({ game }: { game: Game }) {
     canMove,
     canResign,
     play,
+    confirmGameEnd,
     resign,
   } = useLiveGame(game);
 
@@ -46,7 +47,7 @@ export function LiveGame({ game }: { game: Game }) {
           <div />
         )}
         <div className="flex flex-col gap-2">
-          <GameTimer state={state} colour={colour} />
+          <GameTimer state={state} colour={colour} onTimeUp={confirmGameEnd} />
           {/* Keeps its height after the game ends, so the board doesn't move. */}
           <div
             role="toolbar"

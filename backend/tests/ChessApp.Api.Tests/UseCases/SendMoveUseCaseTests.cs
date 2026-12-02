@@ -271,7 +271,7 @@ public class SendMoveUseCaseTests
         await NewUseCase().ExecuteAsync(_white, game.Object.Id, 1, AMove);
 
         // Assert
-        game.Verify(g => g.TimeOut(PieceColour.White, Now.UtcDateTime), Times.Once);
+        game.Verify(g => g.CompleteByTimeOut(PieceColour.White, Now.UtcDateTime), Times.Once);
     }
 
     [Fact]

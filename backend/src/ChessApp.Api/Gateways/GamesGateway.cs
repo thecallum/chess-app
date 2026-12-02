@@ -8,10 +8,12 @@ namespace ChessApp.Api.Gateways;
 public sealed class GamesGateway : IGamesGateway
 {
     private readonly ChessDbContext _db;
+    private readonly TimeProvider _timeProvider;
 
-    public GamesGateway(ChessDbContext db)
+    public GamesGateway(ChessDbContext db, TimeProvider timeProvider)
     {
         _db = db;
+        _timeProvider = timeProvider;
     }
 
     public async Task<bool> CreateGameAsync(Game game)
@@ -32,6 +34,22 @@ public sealed class GamesGateway : IGamesGateway
 
     public Task<Game?> GetGameByIdAsync(Guid id) =>
         _db.Games.AsNoTracking().SingleOrDefaultAsync(g => g.Id == id);
+
+    public Task<List<Guid>> GetTimedOutGameIdsAsync(TimeSpan offset)
+    {
+        var cutoff = _timeProvider.GetUtcNow().UtcDateTime - offset;
+
+        return _db.Games.AsNoTracking()
+            .Where(g => g.Status != GameStatus.WaitingForOpponent
+                && g.Status != GameStatus.Completed
+                && g.CompletedAt == null
+                && g.LastMoveAt != null)
+            // The player to move's clock ran out before the cutoff. White plays the odd moves.
+            .Where(g => g.LastMoveAt!.Value.AddSeconds(
+                (g.CurrentMove % 2 == 1 ? g.WhiteTimeRemainingMs : g.BlackTimeRemainingMs) / 1000.0) < cutoff)
+            .Select(g => g.Id)
+            .ToListAsync();
+    }
 
     public async Task<JoinGameByCodeResult> JoinGameByCodeAsync(string code, Guid playerId)
     {

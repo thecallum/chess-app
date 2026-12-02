@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { MoveIntent } from "../components/chess-board";
 import {
   createGameConnection,
@@ -69,5 +69,11 @@ export function useGameSession(gameId: string) {
     }
   }
 
-  return { state, connectionStatus, move, resign };
+  // A clock has hit zero. If the server agrees, it sends both players the result.
+  // Stable, so the timer's effect only runs when time runs out.
+  const confirmGameEnd = useCallback(() => {
+    connectionRef.current?.confirmGameEnd().catch(console.error);
+  }, []);
+
+  return { state, connectionStatus, move, resign, confirmGameEnd };
 }

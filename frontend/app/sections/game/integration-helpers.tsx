@@ -92,6 +92,7 @@ export function createFakeServer() {
     sendMove: vi.fn(
       () => new Promise<void>((resolve) => unansweredMoves.push(resolve)),
     ),
+    confirmGameEnd: vi.fn(() => Promise.resolve()),
     resign: vi.fn(() => Promise.resolve()),
     onGameState: vi.fn((handler) => (sendState = handler)),
     onStatusChange: vi.fn((handler) => (sendStatus = handler)),

@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using ChessApp.Api.Auth;
 using ChessApp.Api.Hubs.Responses;
 using ChessApp.Api.UseCases;
@@ -15,17 +16,20 @@ public class GameHub : Hub
     private readonly ILogger<GameHub> _logger;
     private readonly IConnectToGameUseCase _connectToGameUseCase;
     private readonly ISendMoveUseCase _sendMoveUseCase;
+    private readonly IConfirmGameEndUseCase _confirmGameEndUseCase;
     private readonly IResignUseCase _resignUseCase;
 
     public GameHub(
         ILogger<GameHub> logger,
         IConnectToGameUseCase connectToGameUseCase,
         ISendMoveUseCase sendMoveUseCase,
+        IConfirmGameEndUseCase confirmGameEndUseCase,
         IResignUseCase resignUseCase)
     {
         _logger = logger;
         _connectToGameUseCase = connectToGameUseCase;
         _sendMoveUseCase = sendMoveUseCase;
+        _confirmGameEndUseCase = confirmGameEndUseCase;
         _resignUseCase = resignUseCase;
     }
 
@@ -75,6 +79,18 @@ public class GameHub : Hub
         if (result.Error == SendMoveError.NotYourTurn) throw new HubException("not_your_turn");
         if (result.Error == SendMoveError.OutOfTime) throw new HubException("out_of_time");
         if (result.Error == SendMoveError.IllegalMove) throw new HubException("illegal_move");
+        if (result.Error is not null) throw new HubException("access_denied");
+    }
+
+    // Called when a client's clock hits zero. The use case sends the resulting state,
+    // so a successful call just returns.
+    public async Task ConfirmGameEnd(Guid gameId)
+    {
+        var playerId = Context.User!.PlayerId();
+
+        var result = await _confirmGameEndUseCase.ExecuteAsync(playerId, gameId);
+
+        if (result.Error == ConfirmGameEndError.NotFound) throw new HubException("not_found");
         if (result.Error is not null) throw new HubException("access_denied");
     }
 

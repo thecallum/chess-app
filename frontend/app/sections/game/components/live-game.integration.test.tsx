@@ -368,6 +368,69 @@ describe("LiveGame", () => {
     });
   });
 
+  describe("running out of time", () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
+      vi.setSystemTime(new Date("2026-01-01T12:00:00Z"));
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("asks the server to end the game when the clock hits zero, then shows the result", async () => {
+      // Arrange
+      // 1. It's white's move, with two seconds left.
+      const server = createFakeServer();
+      await renderLiveGame();
+      server.sendState(
+        gameState({
+          gameState: AFTER_E4_E5,
+          currentMove: 3,
+          whiteTimeRemainingMs: 2_000,
+          lastMoveAt: new Date().toISOString(),
+        }),
+      );
+
+      // 2. One second in, there's still time, so nothing is sent.
+      act(() => vi.advanceTimersByTime(1_000));
+      expect(server.connection.confirmGameEnd).not.toHaveBeenCalled();
+
+      // Act
+      // 1. The clock runs out, so the server is asked to end the game.
+      act(() => vi.advanceTimersByTime(1_000));
+      expect(server.connection.confirmGameEnd).toHaveBeenCalledOnce();
+
+      // 2. The server agrees and sends the result.
+      server.sendState(
+        gameState({
+          status: "completed",
+          gameState: AFTER_E4_E5,
+          currentMove: 3,
+          whiteTimeRemainingMs: 0,
+          lastMoveAt: new Date().toISOString(),
+          result: "Timeout",
+          winner: "black",
+        }),
+      );
+
+      act(() => vi.advanceTimersByTime(4_000));
+
+      // Assert
+      // 1. With the game over, the server isn't asked again.
+      expect(server.connection.confirmGameEnd).toHaveBeenCalledOnce();
+
+      // 2. The clock shows zero and the game is over.
+      expect(
+        within(clock("White (you)")).getByText("0:00"),
+      ).toBeInTheDocument();
+      const menu = screen.getByRole("dialog", { name: "Game over" });
+      expect(within(menu).getByText("Black wins")).toBeInTheDocument();
+      expect(within(menu).getByText("By timeout")).toBeInTheDocument();
+      expect(board.options?.allowDragging).toBe(false);
+    });
+  });
+
   describe("the game's lifecycle", () => {
     it("swaps the invite panel for the game when the opponent joins", async () => {
       // Arrange

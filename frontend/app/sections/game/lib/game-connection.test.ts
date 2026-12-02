@@ -174,6 +174,31 @@ describe("createGameConnection", () => {
     });
   });
 
+  describe("confirmGameEnd", () => {
+    it("asks the hub to confirm this game has ended", async () => {
+      // Arrange
+      const { hub, connection } = setup();
+
+      // Act
+      await connection.confirmGameEnd();
+
+      // Assert
+      expect(hub.invoke).toHaveBeenCalledWith("ConfirmGameEnd", "g1");
+    });
+
+    it("rejects when the hub rejects the request", async () => {
+      // Arrange
+      const { hub, connection } = setup();
+      hub.invoke.mockRejectedValue(new Error("access_denied"));
+
+      // Act
+      const confirmed = connection.confirmGameEnd();
+
+      // Assert
+      await expect(confirmed).rejects.toThrow("access_denied");
+    });
+  });
+
   describe("resign", () => {
     it("invokes Resign for this game", async () => {
       // Arrange

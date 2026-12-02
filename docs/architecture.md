@@ -63,6 +63,7 @@ One entry each: what was chosen, why, what was rejected, and what would make me 
 - **The scheduler runs inside the API process, as a hosted service.** (Changed 2026-11-21: was a separate process.)
   - Why: a separate process would need a SignalR backplane to notify players, which is complexity v1 doesn't need. With one API instance there is one scheduler and no competition for the same work. It can take on queue matching later.
   - Rejected: a separate scheduler project and process (needs the backplane), and clients asking the server about timeouts as the only trigger.
+  - Implementation: Coravel (added 2026-11-30). Jobs live in `Scheduler/` and use `PreventOverlapping`, so a run still going when the next is due makes that next run skip. The timeout job runs every five minutes.
   - Revisit: when a second API instance is needed. Then the scheduler must be split out or made safe to run on several instances, along with the backplane.
 - **WebSockets for the game, HTTP for before and after.**
   - Why: the socket suits pushed events and low latency, while HTTP gives clear replies and errors for create and join.

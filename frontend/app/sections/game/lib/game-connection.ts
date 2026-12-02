@@ -22,6 +22,7 @@ export type GameConnection = {
   start(): Promise<void>;
   stop(): Promise<void>;
   sendMove(currentMove: number, intent: MoveIntent): Promise<void>;
+  confirmGameEnd(): Promise<void>;
   resign(): Promise<void>;
   onGameState(handler: (state: GameStateMessage) => void): void;
   onStatusChange(handler: (status: ConnectionStatus) => void): void;
@@ -55,6 +56,9 @@ export function createGameConnection(gameId: string): GameConnection {
       );
     },
     resign: () => connection.invoke("Resign", gameId),
+    async confirmGameEnd() {
+      await connection.invoke("ConfirmGameEnd", gameId);
+    },
     onGameState(handler) {
       connection.on("GameState", (next: GameStateMessage) => {
         if (next.gameId === gameId) handler(next);

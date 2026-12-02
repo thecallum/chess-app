@@ -1,6 +1,7 @@
 using ChessApp.Api.Gateways;
 using ChessApp.Api.Gateways.Interfaces;
 using ChessApp.Api.Models;
+using Moq;
 
 namespace ChessApp.Api.Tests.Gateways;
 
@@ -19,7 +20,7 @@ public class GamesGatewayTests : IAsyncLifetime
     public Task DisposeAsync() => Task.CompletedTask;
 
     // Each call gets its own context, like separate requests would.
-    private GamesGateway NewGateway() => new(_postgres.CreateContext());
+    private GamesGateway NewGateway() => new(_postgres.CreateContext(), TimeProvider.System);
 
     private static Game NewGame(PieceColour ownerColour = PieceColour.White, string? code = null) =>
         new(Guid.NewGuid(), ownerColour, code ?? Guid.NewGuid().ToString("N"));
@@ -304,6 +305,76 @@ public class GamesGatewayTests : IAsyncLifetime
         Assert.False(saved);
         var stored = (await NewGateway().GetGameByIdAsync(game.Id))!;
         Assert.Equal("original-position", stored.GameState);
+    }
+
+    // GetTimedOutGameIdsAsync
+
+    private static readonly DateTime Now = new(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+    private static readonly TimeSpan Offset = TimeSpan.FromSeconds(10);
+
+    // A gateway whose clock is fixed at Now.
+    private GamesGateway NewGatewayAtNow()
+    {
+        var timeProvider = new Mock<TimeProvider>();
+        timeProvider.Setup(t => t.GetUtcNow()).Returns(new DateTimeOffset(Now));
+        return new(_postgres.CreateContext(), timeProvider.Object);
+    }
+
+    // A stored game on the given move, last moved at the given time, with both clocks
+    // set to the time left. White is to move on odd moves and black on even ones.
+    private async Task<Game> CreateGameWithClockAsync(
+        GameStatus status, int currentMove, DateTime? lastMoveAt, int timeLeftMs)
+    {
+        var game = NewGame();
+        game.BlackClientId = Guid.NewGuid();
+        game.Status = status;
+        game.CurrentMove = currentMove;
+        game.LastMoveAt = lastMoveAt;
+        game.WhiteTimeRemainingMs = timeLeftMs;
+        game.BlackTimeRemainingMs = timeLeftMs;
+        await NewGateway().CreateGameAsync(game);
+        return game;
+    }
+
+    [Fact]
+    public async Task GetTimedOutGameIds_WhenNoGamesHaveTimedOut_ReturnsEmptyList()
+    {
+        // Arrange: a game with a minute still on the clock.
+        await CreateGameWithClockAsync(GameStatus.InProgress, 2, Now, 60_000);
+
+        // Act
+        var ids = await NewGatewayAtNow().GetTimedOutGameIdsAsync(Offset);
+
+        // Assert
+        Assert.Empty(ids);
+    }
+
+    [Fact]
+    public async Task GetTimedOutGameIds_WhenTimeHasRunOut_ReturnsTheGame()
+    {
+        // Arrange: a minute left at the last move, two minutes ago.
+        var game = await CreateGameWithClockAsync(GameStatus.InProgress, 2, Now.AddMinutes(-2), 60_000);
+
+        // Act
+        var ids = await NewGatewayAtNow().GetTimedOutGameIdsAsync(Offset);
+
+        // Assert
+        Assert.Equal([game.Id], ids);
+    }
+
+    [Fact]
+    public async Task GetTimedOutGameIds_ReturnsOnlyGamesInProgress()
+    {
+        // Arrange: three games whose clocks have run out, only one of them in progress.
+        var inProgress = await CreateGameWithClockAsync(GameStatus.InProgress, 2, Now.AddMinutes(-2), 60_000);
+        await CreateGameWithClockAsync(GameStatus.WaitingForOpponent, 2, Now.AddMinutes(-2), 60_000);
+        await CreateGameWithClockAsync(GameStatus.Completed, 2, Now.AddMinutes(-2), 60_000);
+
+        // Act
+        var ids = await NewGatewayAtNow().GetTimedOutGameIdsAsync(Offset);
+
+        // Assert
+        Assert.Equal([inProgress.Id], ids);
     }
 
 

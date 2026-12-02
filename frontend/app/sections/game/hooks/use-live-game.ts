@@ -11,7 +11,9 @@ const applyMove = (gameState: string, intent: MoveIntent) => {
 };
 
 export function useLiveGame(game: Game) {
-  const { state, connectionStatus, move, resign } = useGameSession(game.gameId);
+  const { state, connectionStatus, move, resign, confirmGameEnd } = useGameSession(
+    game.gameId,
+  );
 
   const [optimisticState, showMove] = useOptimistic(
     state,
@@ -44,5 +46,6 @@ export function useLiveGame(game: Game) {
     canResign: optimisticState?.status === "in_progress",
     play,
     resign,
+    confirmGameEnd,
   };
 }
