@@ -49,8 +49,11 @@ function mockSession({
   resign?: () => Promise<MoveResult>;
 }) {
   vi.mocked(useGameSession).mockReturnValue({
+   
     state,
+   
     connectionStatus,
+   
     move,
     resign,
     confirmGameEnd: vi.fn(),
