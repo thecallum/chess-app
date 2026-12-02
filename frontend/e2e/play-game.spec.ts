@@ -145,6 +145,32 @@ test("both players see the result when the game ends in checkmate", async ({
   await guest.close();
 });
 
+test("both players see the result when a player resigns", async ({
+  page,
+  browser,
+}) => {
+  const { white, black, guest } = await startGame(page, browser);
+
+  // White resigns from the toolbar, and confirms.
+  await white.getByRole("button", { name: "Resign" }).click();
+  await white
+    .getByRole("dialog", { name: "Resign game?" })
+    .getByRole("button", { name: "Resign" })
+    .click();
+
+  const whiteMenu = white.getByRole("dialog", { name: "Game over" });
+  await expect(
+    whiteMenu.getByText("Black wins", { exact: true }),
+  ).toBeVisible();
+  await expect(whiteMenu.getByText("By resignation")).toBeVisible();
+
+  const blackMenu = black.getByRole("dialog", { name: "Game over" });
+  await expect(blackMenu.getByText("Black wins (you)")).toBeVisible();
+  await expect(blackMenu.getByText("By resignation")).toBeVisible();
+
+  await guest.close();
+});
+
 test("a player who reloads mid-game carries on where they left off", async ({
   page,
   browser,

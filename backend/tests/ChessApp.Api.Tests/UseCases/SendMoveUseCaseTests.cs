@@ -147,7 +147,7 @@ public class SendMoveUseCaseTests
             .Returns(new DateTimeOffset(2026, 1, 1, 12, 0, 0, TimeSpan.Zero));
         _chessEngine.Setup(e => e.MakeMove(Position, AMove))
             .Returns(new MakeMoveResult(true, NewPosition, null, null));
-        _gateway.Setup(g => g.SaveAsync(game.Object, 1)).ReturnsAsync(true);
+        _gateway.Setup(g => g.SaveMoveAsync(game.Object, 1)).ReturnsAsync(true);
 
         // Act
         var result = await NewUseCase().ExecuteAsync(_white, game.Object.Id, 1, AMove);
@@ -249,7 +249,7 @@ public class SendMoveUseCaseTests
         // Arrange
         var game = NewGameThatPassesChecks();
         game.Setup(g => g.CalculateTimeRemaining(PieceColour.White, Now.UtcDateTime)).Returns(-1);
-        _gateway.Setup(g => g.SaveAsync(game.Object, 1)).ReturnsAsync(true);
+        _gateway.Setup(g => g.SaveMoveAsync(game.Object, 1)).ReturnsAsync(true);
 
         // Act
         var result = await NewUseCase().ExecuteAsync(_white, game.Object.Id, 1, AMove);
@@ -265,7 +265,7 @@ public class SendMoveUseCaseTests
         // Arrange
         var game = NewGameThatPassesChecks();
         game.Setup(g => g.CalculateTimeRemaining(PieceColour.White, Now.UtcDateTime)).Returns(-1);
-        _gateway.Setup(g => g.SaveAsync(game.Object, 1)).ReturnsAsync(true);
+        _gateway.Setup(g => g.SaveMoveAsync(game.Object, 1)).ReturnsAsync(true);
 
         // Act
         await NewUseCase().ExecuteAsync(_white, game.Object.Id, 1, AMove);
@@ -280,7 +280,7 @@ public class SendMoveUseCaseTests
         // Arrange
         var game = NewGameThatPassesChecks();
         game.Setup(g => g.CalculateTimeRemaining(PieceColour.White, Now.UtcDateTime)).Returns(-1);
-        _gateway.Setup(g => g.SaveAsync(game.Object, 1)).ReturnsAsync(true);
+        _gateway.Setup(g => g.SaveMoveAsync(game.Object, 1)).ReturnsAsync(true);
 
         // Act
         await NewUseCase().ExecuteAsync(_white, game.Object.Id, 1, AMove);
@@ -295,7 +295,7 @@ public class SendMoveUseCaseTests
         // Arrange
         var game = NewGameThatPassesChecks();
         game.Setup(g => g.CalculateTimeRemaining(PieceColour.White, Now.UtcDateTime)).Returns(-1);
-        _gateway.Setup(g => g.SaveAsync(game.Object, 1)).ReturnsAsync(false);
+        _gateway.Setup(g => g.SaveMoveAsync(game.Object, 1)).ReturnsAsync(false);
 
         // Act
         var result = await NewUseCase().ExecuteAsync(_white, game.Object.Id, 1, AMove);
@@ -324,7 +324,7 @@ public class SendMoveUseCaseTests
     {
         // Arrange: CurrentMove is 1 on a new game.
         var game = NewGameWithLegalMove();
-        _gateway.Setup(g => g.SaveAsync(game.Object, 1)).ReturnsAsync(true);
+        _gateway.Setup(g => g.SaveMoveAsync(game.Object, 1)).ReturnsAsync(true);
 
         // Act
         await NewUseCase().ExecuteAsync(_white, game.Object.Id, 1, AMove);
@@ -338,7 +338,7 @@ public class SendMoveUseCaseTests
     {
         // Arrange
         var game = NewGameWithLegalMove();
-        _gateway.Setup(g => g.SaveAsync(game.Object, 1)).ReturnsAsync(true);
+        _gateway.Setup(g => g.SaveMoveAsync(game.Object, 1)).ReturnsAsync(true);
 
         // Act
         await NewUseCase().ExecuteAsync(_white, game.Object.Id, 1, AMove);
@@ -355,7 +355,7 @@ public class SendMoveUseCaseTests
         // Arrange
         var game = NewGameWithLegalMove(
             new MakeMoveResult(true, NewPosition, GameResult.Checkmate, PieceColour.White));
-        _gateway.Setup(g => g.SaveAsync(game.Object, 1)).ReturnsAsync(true);
+        _gateway.Setup(g => g.SaveMoveAsync(game.Object, 1)).ReturnsAsync(true);
 
         // Act
         await NewUseCase().ExecuteAsync(_white, game.Object.Id, 1, AMove);
@@ -371,13 +371,13 @@ public class SendMoveUseCaseTests
     {
         // Arrange
         var game = NewGameWithLegalMove();
-        _gateway.Setup(g => g.SaveAsync(game.Object, 1)).ReturnsAsync(true);
+        _gateway.Setup(g => g.SaveMoveAsync(game.Object, 1)).ReturnsAsync(true);
 
         // Act
         await NewUseCase().ExecuteAsync(_white, game.Object.Id, 1, AMove);
 
         // Assert: saved against the move number the client sent.
-        _gateway.Verify(g => g.SaveAsync(game.Object, 1), Times.Once);
+        _gateway.Verify(g => g.SaveMoveAsync(game.Object, 1), Times.Once);
     }
 
     [Fact]
@@ -385,7 +385,7 @@ public class SendMoveUseCaseTests
     {
         // Arrange
         var game = NewGameWithLegalMove();
-        _gateway.Setup(g => g.SaveAsync(game.Object, 1)).ReturnsAsync(false);
+        _gateway.Setup(g => g.SaveMoveAsync(game.Object, 1)).ReturnsAsync(false);
 
         // Act
         var result = await NewUseCase().ExecuteAsync(_white, game.Object.Id, 1, AMove);
@@ -400,7 +400,7 @@ public class SendMoveUseCaseTests
     {
         // Arrange
         var game = NewGameWithLegalMove();
-        _gateway.Setup(g => g.SaveAsync(game.Object, 1)).ReturnsAsync(true);
+        _gateway.Setup(g => g.SaveMoveAsync(game.Object, 1)).ReturnsAsync(true);
 
         // Act
         await NewUseCase().ExecuteAsync(_white, game.Object.Id, 1, AMove);
@@ -430,7 +430,7 @@ public class SendMoveUseCaseTests
         await NewUseCase().ExecuteAsync(_white, game.Object.Id, 1, AMove);
 
         // Assert
-        _gateway.Verify(g => g.SaveAsync(It.IsAny<Game>(), It.IsAny<int>()), Times.Never);
+        _gateway.Verify(g => g.SaveMoveAsync(It.IsAny<Game>(), It.IsAny<int>()), Times.Never);
         _gameNotifier.Verify(n => n.SendGameStateAsync(It.IsAny<Game>()), Times.Never);
     }
 
@@ -450,7 +450,7 @@ public class SendMoveUseCaseTests
         game.Setup(g => g.CalculateTimeRemaining(PieceColour.White, Now.UtcDateTime)).Returns(TimeLeft);
         _chessEngine.Setup(e => e.MakeMove(Position, AMove))
             .Returns(new MakeMoveResult(true, NewPosition, null, null));
-        _gateway.Setup(g => g.SaveAsync(game.Object, 1)).ReturnsAsync(false);
+        _gateway.Setup(g => g.SaveMoveAsync(game.Object, 1)).ReturnsAsync(false);
 
         // Act
         await NewUseCase().ExecuteAsync(_white, game.Object.Id, 1, AMove);
@@ -473,7 +473,7 @@ public class SendMoveUseCaseTests
         _gateway.Setup(g => g.GetGameByIdAsync(game.Object.Id)).ReturnsAsync(game.Object);
         _timeProvider.Setup(t => t.GetUtcNow()).Returns(Now);
         game.Setup(g => g.CalculateTimeRemaining(PieceColour.White, Now.UtcDateTime)).Returns(-1);
-        _gateway.Setup(g => g.SaveAsync(game.Object, 1)).ReturnsAsync(false);
+        _gateway.Setup(g => g.SaveMoveAsync(game.Object, 1)).ReturnsAsync(false);
 
         // Act
         await NewUseCase().ExecuteAsync(_white, game.Object.Id, 1, AMove);
@@ -496,7 +496,7 @@ public class SendMoveUseCaseTests
         _gateway.Setup(g => g.GetGameByIdAsync(game.Object.Id)).ReturnsAsync(game.Object);
         _timeProvider.Setup(t => t.GetUtcNow()).Returns(Now);
         game.Setup(g => g.CalculateTimeRemaining(PieceColour.White, Now.UtcDateTime)).Returns(-1);
-        _gateway.Setup(g => g.SaveAsync(game.Object, 1)).ReturnsAsync(true);
+        _gateway.Setup(g => g.SaveMoveAsync(game.Object, 1)).ReturnsAsync(true);
 
         // Act
         await NewUseCase().ExecuteAsync(_white, game.Object.Id, 1, AMove);
@@ -525,7 +525,7 @@ public class SendMoveUseCaseTests
         game.Setup(g => g.CalculateTimeRemaining(PieceColour.White, Now.UtcDateTime)).Returns(TimeLeft);
         _chessEngine.Setup(e => e.MakeMove(Position, AMove))
             .Returns(new MakeMoveResult(true, NewPosition, null, null));
-        _gateway.Setup(g => g.SaveAsync(game.Object, 3)).ReturnsAsync(true);
+        _gateway.Setup(g => g.SaveMoveAsync(game.Object, 3)).ReturnsAsync(true);
 
         // Act
         await NewUseCase().ExecuteAsync(_white, game.Object.Id, 3, AMove);
@@ -550,7 +550,7 @@ public class SendMoveUseCaseTests
         game.Setup(g => g.CalculateTimeRemaining(PieceColour.White, Now.UtcDateTime)).Returns(TimeLeft);
         _chessEngine.Setup(e => e.MakeMove(Position, AMove))
             .Returns(new MakeMoveResult(true, NewPosition, null, null));
-        _gateway.Setup(g => g.SaveAsync(game.Object, 1)).ReturnsAsync(true);
+        _gateway.Setup(g => g.SaveMoveAsync(game.Object, 1)).ReturnsAsync(true);
 
         // Act
         await NewUseCase().ExecuteAsync(_white, game.Object.Id, 1, AMove);
@@ -577,7 +577,7 @@ public class SendMoveUseCaseTests
         game.Setup(g => g.CalculateTimeRemaining(PieceColour.White, Now.UtcDateTime)).Returns(0);
         _chessEngine.Setup(e => e.MakeMove(Position, AMove))
             .Returns(new MakeMoveResult(true, NewPosition, null, null));
-        _gateway.Setup(g => g.SaveAsync(game.Object, 1)).ReturnsAsync(true);
+        _gateway.Setup(g => g.SaveMoveAsync(game.Object, 1)).ReturnsAsync(true);
 
         // Act
         var result = await NewUseCase().ExecuteAsync(_white, game.Object.Id, 1, AMove);

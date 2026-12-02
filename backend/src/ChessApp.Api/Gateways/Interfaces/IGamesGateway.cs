@@ -28,6 +28,14 @@ public interface IGamesGateway
     /// clocks, timings, status and result. Seats and invite code are left alone.
     /// Optimistic locking: only saves if the stored game is still on <paramref name="expectedMove"/>
     /// and not completed. Returns false if it changed since it was read, and nothing is saved.
+    /// To end a game without a move, use <see cref="CompleteGameAsync"/>.
     /// </summary>
-    Task<bool> SaveAsync(Game game, int expectedMove);
+    Task<bool> SaveMoveAsync(Game game, int expectedMove);
+
+    /// <summary>
+    /// Saves only how the game ended: status, result, winner and completion time. The position, moves
+    /// and clocks are left alone, so it's safe against a move made since the game was read.
+    /// Returns false if the game was already completed, and nothing is saved.
+    /// </summary>
+    Task<bool> CompleteGameAsync(Game game);
 }

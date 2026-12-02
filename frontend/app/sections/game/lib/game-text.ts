@@ -24,6 +24,7 @@ export function resultText(result: string) {
     FiftyMoveRule: "fifty-move rule",
     Repetition: "repetition",
     Timeout: "timeout",
+    Resignation: "resignation",
   };
   return labels[result] ?? result;
 }

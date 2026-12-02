@@ -221,6 +221,40 @@ public class GameHubApiTests : ApiTestBase
     }
 
     [Fact]
+    public async Task Resign_OutOfTurn_SendsBothPlayersTheResult()
+    {
+        // Arrange
+        // 1. Sign in two guests. The creator plays white and the opponent joins as black.
+        var (creator, creatorCookie) = await Factory.NewPlayerWithCookieAsync();
+        var (opponent, opponentCookie) = await Factory.NewPlayerWithCookieAsync();
+        var game = await CreateGameAsync(creator);
+        await JoinGameAsync(opponent, game.Code);
+
+        // 2. Both connect to the game and read the state they're sent.
+        var white = await ConnectAsync(creatorCookie);
+        var black = await ConnectAsync(opponentCookie);
+        await white.Connection.InvokeAsync("ConnectToGame", game.GameId);
+        await black.Connection.InvokeAsync("ConnectToGame", game.GameId);
+        await NextStateAsync(white);
+        await NextStateAsync(black);
+
+        // Act: it's white's turn, and black resigns anyway.
+        await black.Connection.InvokeAsync("Resign", game.GameId);
+
+        // Assert: both are told the game is over and white won.
+        var whiteState = await NextStateAsync(white);
+        var blackState = await NextStateAsync(black);
+        foreach (var state in new[] { whiteState, blackState })
+        {
+            Assert.Equal("completed", state.Status);
+            Assert.Equal("Resignation", state.Result);
+            Assert.Equal("white", state.Winner);
+        }
+        await white.Connection.DisposeAsync();
+        await black.Connection.DisposeAsync();
+    }
+
+    [Fact]
     public async Task ConfirmGameEnd_WhenClockHasRunOut_SendsBothPlayersTheResult()
     {
         // Arrange

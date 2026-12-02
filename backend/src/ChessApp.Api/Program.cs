@@ -40,6 +40,7 @@ builder.Services.AddScoped<IConfirmGameEndUseCase, ConfirmGameEndUseCase>();
 builder.Services.AddScoped<IEndTimedOutGamesUseCase, EndTimedOutGamesUseCase>();
 builder.Services.AddScheduler();
 builder.Services.AddTransient<EndTimedOutGamesJob>();
+builder.Services.AddScoped<IResignUseCase, ResignUseCase>();
 
 var app = builder.Build();
 

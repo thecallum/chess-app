@@ -57,11 +57,23 @@ export function useGameSession(gameId: string) {
     }
   }
 
+  async function resign(): Promise<MoveResult> {
+    const connection = connectionRef.current;
+    if (!connection) return { ok: false, error: "not_connected" };
+
+    try {
+      await connection.resign();
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: (error as Error).message };
+    }
+  }
+
   // A clock has hit zero. If the server agrees, it sends both players the result.
   // Stable, so the timer's effect only runs when time runs out.
   const confirmGameEnd = useCallback(() => {
     connectionRef.current?.confirmGameEnd().catch(console.error);
   }, []);
 
-  return { state, connectionStatus, move, confirmGameEnd };
+  return { state, connectionStatus, move, resign, confirmGameEnd };
 }

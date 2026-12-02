@@ -76,7 +76,7 @@ public sealed class GamesGateway : IGamesGateway
         return new(await GetGameByIdAsync(game.Id), null);
     }
 
-    public async Task<bool> SaveAsync(Game game, int expectedMove)
+    public async Task<bool> SaveMoveAsync(Game game, int expectedMove)
     {
         var rows = await _db.Games
             .Where(g => g.Id == game.Id
@@ -96,6 +96,19 @@ public sealed class GamesGateway : IGamesGateway
                 .SetProperty(g => g.WinningPlayerId, game.WinningPlayerId));
 
         // No row matched: another request changed the game after it was read.
+        return rows == 1;
+    }
+
+    public async Task<bool> CompleteGameAsync(Game game)
+    {
+        var rows = await _db.Games
+            .Where(g => g.Id == game.Id && g.Status != GameStatus.Completed)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(g => g.CompletedAt, game.CompletedAt)
+                .SetProperty(g => g.Status, game.Status)
+                .SetProperty(g => g.Result, game.Result)
+                .SetProperty(g => g.WinningPlayerId, game.WinningPlayerId));
+
         return rows == 1;
     }
 

@@ -41,15 +41,22 @@ function mockSession({
   state,
   connectionStatus = "connected",
   move = vi.fn(),
+  resign = vi.fn(),
 }: {
   state?: GameStateMessage;
   connectionStatus?: ConnectionStatus;
   move?: (...args: unknown[]) => Promise<MoveResult>;
+  resign?: () => Promise<MoveResult>;
 }) {
   vi.mocked(useGameSession).mockReturnValue({
+   
     state,
+   
     connectionStatus,
+   
     move,
+    resign,
+ ,
     confirmGameEnd: vi.fn(),
   });
 }
@@ -96,6 +103,34 @@ describe("useLiveGame", () => {
     // Assert
     expect(result.current.state).toEqual(next);
     expect(result.current.optimisticState).toEqual(next);
+  });
+
+  it.each<[string, GameStatus | undefined, boolean]>([
+    ["in progress", "in_progress", true],
+    ["waiting for an opponent", "waiting", false],
+    ["completed", "completed", false],
+    ["not yet received", undefined, false],
+  ])("canResign is %s: %s", (_name, status, expected) => {
+    // Arrange
+    mockSession({ state: status && gameState({ status }) });
+
+    // Act
+    const { result } = renderHook(() => useLiveGame(game));
+
+    // Assert
+    expect(result.current.canResign).toBe(expected);
+  });
+
+  it("passes the session's resign through", () => {
+    // Arrange
+    const resign = vi.fn();
+    mockSession({ state: gameState(), resign });
+
+    // Act
+    const { result } = renderHook(() => useLiveGame(game));
+
+    // Assert
+    expect(result.current.resign).toBe(resign);
   });
 
   it("ignores a move before the game state has arrived", () => {

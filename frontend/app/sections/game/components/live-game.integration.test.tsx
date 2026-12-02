@@ -1,4 +1,5 @@
 import { act, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Colour, Game, GameStatus } from "~/lib/api";
@@ -489,6 +490,27 @@ describe("LiveGame", () => {
       expect(within(menu).getByText("By checkmate")).toBeInTheDocument();
       expect(board.options?.allowDragging).toBe(false);
       expect(server.connection.sendMove).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("resigning", () => {
+    it("sends a resignation to the server once the player confirms", async () => {
+      // Arrange
+      const server = createFakeServer();
+      await renderLiveGame();
+      server.sendState(gameState());
+
+      // Act
+      await userEvent.click(screen.getByRole("button", { name: "Resign" }));
+      await userEvent.click(
+        within(screen.getByRole("dialog", { name: "Resign game?" })).getByRole(
+          "button",
+          { name: "Resign" },
+        ),
+      );
+
+      // Assert
+      expect(server.connection.resign).toHaveBeenCalledOnce();
     });
   });
 

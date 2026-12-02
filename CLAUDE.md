@@ -6,6 +6,7 @@ A multiplayer web chess app (v1: guests, invite-code games, one time control). A
 
 - **Never commit.** Do not run `git commit`. The user always commits their own changes. Leave work in the working tree. Creating branches is fine. (Enforced in `.claude/settings.json`.)
 - **Plan first.** Present a plan and wait for approval before creating or editing project files, unless the user explicitly says to go ahead.
+- **Backend first, then frontend.** For a new feature, build the backend first and add an empty test file (just the class, no test methods) for each new unit that needs one. Once the backend is done, do the same for the frontend. The user decides what gets tested and writes the tests.
 
 ## Stack
 

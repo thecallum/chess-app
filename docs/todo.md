@@ -33,14 +33,30 @@ Decide and add only what the next steps need:
 - [ ] Result popup with rematch or leave
 
 ## 5. Time and cleanup
-- [ ] Scheduler as a hosted service in the API: end timed-out games, clean up never-started games after 24 hours
-- [ ] Reject moves after the clock has run out
+- [x] Reject moves after the clock has run out
+- [ ] Shared timeout logic: one place that checks the clock of the player to move and times them out. Used by `SendMove`, the timeout claim and the scheduler
+- [ ] Timeout claim over the socket: `ClaimTimeout(gameId)` on `GameHub`, backed by a use case
+  - [ ] The server checks the clock itself and never trusts the client's
+  - [ ] Either player can claim. Safe to receive twice: when both clients claim, the second gets the current state, not an error
+  - [ ] If the time hasn't run out yet, resend the state so the client's clock corrects itself
+  - [ ] Frontend: when the clock of the player to move reaches 0, claim once and retry after a short delay if the game is still in progress
+- [ ] Timeout scheduler: a hosted `BackgroundService` on a `PeriodicTimer`, every 5 minutes (configurable), using `TimeProvider`
+  - [ ] Gateway query for in-progress games whose clock has run out, filtered in SQL
+  - [ ] End each game with the optimistic save (skip it if a move or claim got there first) and notify the players
+  - [ ] A DI scope per run. Log a failure on one game and carry on with the rest
+- [ ] Cleanup of games that never started: runs hourly, ends games in `WaitingForOpponent` or `WaitingForFirstMove` that are more than 24 hours old
+  - [ ] Mark them completed with a new `Abandoned` result and no winner (migration). Rows are kept
+  - [ ] Notify anyone still connected
+- [ ] Abort: a player can cancel a game before the first move, with a new `Aborted` result and no winner
+- [ ] Update [architecture.md](architecture.md): the timeout claim, the scheduler intervals and the new results
 
-## 6. Extras in scope
+## 6. Extras in scope (later PRs)
 - [ ] Resign
 - [ ] Draw offers (`game_draw_offer`, one pending at a time)
 - [ ] Rematch (`game_rematch_offer`)
 - [ ] Sound and browser notification on your turn
+- [ ] Basic in-game chat (listed as out of scope in [architecture.md](architecture.md), so update that when it's built)
+- [ ] Replay: step back and forward through the move history in the game UI
 
 ## 7. Quality and hosting
 - [ ] Tests for use cases and the move flow, with the SignalR client mocked

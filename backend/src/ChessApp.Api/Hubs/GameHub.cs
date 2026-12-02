@@ -17,17 +17,20 @@ public class GameHub : Hub
     private readonly IConnectToGameUseCase _connectToGameUseCase;
     private readonly ISendMoveUseCase _sendMoveUseCase;
     private readonly IConfirmGameEndUseCase _confirmGameEndUseCase;
+    private readonly IResignUseCase _resignUseCase;
 
     public GameHub(
         ILogger<GameHub> logger,
         IConnectToGameUseCase connectToGameUseCase,
         ISendMoveUseCase sendMoveUseCase,
-        IConfirmGameEndUseCase confirmGameEndUseCase)
+        IConfirmGameEndUseCase confirmGameEndUseCase,
+        IResignUseCase resignUseCase)
     {
         _logger = logger;
         _connectToGameUseCase = connectToGameUseCase;
         _sendMoveUseCase = sendMoveUseCase;
         _confirmGameEndUseCase = confirmGameEndUseCase;
+        _resignUseCase = resignUseCase;
     }
 
     private static string Group(Guid gameId) => $"game:{gameId}";
@@ -88,6 +91,18 @@ public class GameHub : Hub
         var result = await _confirmGameEndUseCase.ExecuteAsync(playerId, gameId);
 
         if (result.Error == ConfirmGameEndError.NotFound) throw new HubException("not_found");
+        if (result.Error is not null) throw new HubException("access_denied");
+    }
+
+    // The use case sends both players the completed GameState, so a successful call just returns.
+    public async Task Resign(Guid gameId)
+    {
+        var playerId = Context.User!.PlayerId();
+
+        var result = await _resignUseCase.ExecuteAsync(playerId, gameId);
+
+        if (result.Error == ResignError.NotFound) throw new HubException("not_found");
+        if (result.Error == ResignError.GameNotActive) throw new HubException("game_not_active");
         if (result.Error is not null) throw new HubException("access_denied");
     }
 }

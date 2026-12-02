@@ -1,4 +1,5 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Game, GameStatus } from "~/lib/api";
 import { useLiveGame } from "../hooks/use-live-game";
@@ -6,6 +7,7 @@ import type {
   ConnectionStatus,
   GameStateMessage,
 } from "../lib/game-connection";
+import type { MoveResult } from "../hooks/use-game-session";
 import { LiveGame } from "./live-game";
 
 vi.mock("../hooks/use-live-game");
@@ -18,6 +20,11 @@ vi.mock("./game-status-bar", () => ({
 vi.mock("./game-timer", () => ({ GameTimer: () => <p>Timer</p> }));
 vi.mock("./chess-board", () => ({ ChessBoard: () => <p>Board</p> }));
 vi.mock("./game-over-menu", () => ({ GameOverMenu: () => <p>Game over</p> }));
+vi.mock("./resign-button", () => ({
+  ResignButton: ({ onResign }: { onResign: () => void }) => (
+    <button onClick={onResign}>Resign</button>
+  ),
+}));
 vi.mock("./connection-menu", () => ({
   ConnectionMenu: () => <p>Connection menu</p>,
 }));
@@ -44,9 +51,13 @@ const gameState = (status: GameStatus): GameStateMessage => ({
 function mockHandler({
   state,
   connectionStatus = "connected",
+  canResign = false,
+  resign = vi.fn(),
 }: {
   state?: GameStateMessage;
   connectionStatus?: ConnectionStatus;
+  canResign?: boolean;
+  resign?: () => Promise<MoveResult>;
 }) {
   vi.mocked(useLiveGame).mockReturnValue({
     state,
@@ -55,7 +66,9 @@ function mockHandler({
     turn: "white",
     inCheck: false,
     canMove: true,
+    canResign,
     play: vi.fn(),
+    resign,
     confirmGameEnd: vi.fn(),
   });
 }
@@ -151,6 +164,23 @@ describe("LiveGame", () => {
     expect(screen.getByText("Timer")).toBeInTheDocument();
   });
 
+  it("shows a resign button in the toolbar that resigns the game", async () => {
+    // Arrange
+    const resign = vi.fn();
+    mockHandler({ state: gameState("in_progress"), canResign: true, resign });
+    render(<LiveGame game={game()} />);
+
+    // Act
+    await userEvent.click(
+      within(screen.getByRole("toolbar")).getByRole("button", {
+        name: "Resign",
+      }),
+    );
+
+    // Assert
+    expect(resign).toHaveBeenCalledOnce();
+  });
+
   describe("board", () => {
     it("shows the board once the state has loaded", () => {
       // Arrange
@@ -232,3 +262,6 @@ describe("LiveGame", () => {
     );
   });
 });
+
+// Resign
+// only shows button when player can resign

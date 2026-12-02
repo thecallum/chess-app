@@ -232,7 +232,7 @@ public class GamesGatewayTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task SaveAsync_SavesChangesToGame()
+    public async Task SaveMoveAsync_SavesChangesToGame()
     {
         // Arrange: a seated game, then a first move that ends it, all in memory.
         var start = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
@@ -246,7 +246,7 @@ public class GamesGatewayTests : IAsyncLifetime
         loaded.Complete(GameResult.Checkmate, PieceColour.White, start);
 
         // Act
-        var saved = await NewGateway().SaveAsync(loaded, expectedMove: 1);
+        var saved = await NewGateway().SaveMoveAsync(loaded, expectedMove: 1);
 
         // Assert
         Assert.True(saved);
@@ -261,14 +261,14 @@ public class GamesGatewayTests : IAsyncLifetime
         Assert.Equal(GameResult.Checkmate, stored.Result);
         Assert.Equal(game.WhiteClientId, stored.WinningPlayerId);
         Assert.Equal(start, stored.CompletedAt);
-        // Seats and invite code aren't SaveAsync's to change.
+        // Seats and invite code aren't SaveMoveAsync's to change.
         Assert.Equal(game.WhiteClientId, stored.WhiteClientId);
         Assert.Equal(game.BlackClientId, stored.BlackClientId);
         Assert.Equal("SAVE01", stored.GameInviteCode);
     }
 
     [Fact]
-    public async Task SaveAsync_WhenGameCompleted_DoesntSave()
+    public async Task SaveMoveAsync_WhenGameCompleted_DoesntSave()
     {
         // Arrange
         var game = NewGame();
@@ -279,7 +279,7 @@ public class GamesGatewayTests : IAsyncLifetime
         loaded.GameState = "changed";
 
         // Act
-        var saved = await NewGateway().SaveAsync(loaded, expectedMove: 1);
+        var saved = await NewGateway().SaveMoveAsync(loaded, expectedMove: 1);
 
         // Assert
         Assert.False(saved);
@@ -288,7 +288,7 @@ public class GamesGatewayTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task SaveAsync_WhenExpectedMoveDoesntMatch_DoesntSave()
+    public async Task SaveMoveAsync_WhenExpectedMoveDoesntMatch_DoesntSave()
     {
         // Arrange: the stored game is on move 1.
         var game = NewGame();
@@ -299,7 +299,7 @@ public class GamesGatewayTests : IAsyncLifetime
         loaded.GameState = "changed";
 
         // Act: saved as if it had been read on move 2.
-        var saved = await NewGateway().SaveAsync(loaded, expectedMove: 2);
+        var saved = await NewGateway().SaveMoveAsync(loaded, expectedMove: 2);
 
         // Assert
         Assert.False(saved);
@@ -375,5 +375,66 @@ public class GamesGatewayTests : IAsyncLifetime
 
         // Assert
         Assert.Equal([inProgress.Id], ids);
+    }
+
+
+    // CompleteGameAsync
+
+    [Fact]
+    public async Task CompleteGameAsync_SavesTheResult_AndKeepsAMoveSavedSinceTheRead()
+    {
+        // Arrange: a game read for resigning, then the opponent's move is saved before the resign.
+        var now = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+        var game = NewGame();
+        game.BlackClientId = Guid.NewGuid();
+        game.Status = GameStatus.InProgress;
+        game.GameState = "original-position";
+        await NewGateway().CreateGameAsync(game);
+        var resigning = (await NewGateway().GetGameByIdAsync(game.Id))!;
+        var moving = (await NewGateway().GetGameByIdAsync(game.Id))!;
+        moving.RecordMove("{e2 - e4}", "position-after", PieceColour.White, 590_000, now);
+        await NewGateway().SaveMoveAsync(moving, expectedMove: 1);
+        resigning.Resign(PieceColour.White, now);
+
+        // Act
+        var completed = await NewGateway().CompleteGameAsync(resigning);
+
+        // Assert: the result is saved, and the move is still there.
+        Assert.True(completed);
+        var stored = (await NewGateway().GetGameByIdAsync(game.Id))!;
+        Assert.Equal(GameStatus.Completed, stored.Status);
+        Assert.Equal(GameResult.Resignation, stored.Result);
+        Assert.Equal(game.BlackClientId, stored.WinningPlayerId);
+        Assert.Equal(now, stored.CompletedAt);
+        Assert.Equal("position-after", stored.GameState);
+        Assert.Equal(["{e2 - e4}"], stored.Moves);
+        Assert.Equal(2, stored.CurrentMove);
+        Assert.Equal(590_000, stored.WhiteTimeRemainingMs);
+    }
+
+    [Fact]
+    public async Task CompleteGameAsync_WhenGameAlreadyCompleted_DoesntSave()
+    {
+        // Arrange: the stored game already ended in checkmate.
+        var now = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+        var game = NewGame();
+        game.BlackClientId = Guid.NewGuid();
+        game.Status = GameStatus.InProgress;
+        await NewGateway().CreateGameAsync(game);
+        var resigning = (await NewGateway().GetGameByIdAsync(game.Id))!;
+        var checkmated = (await NewGateway().GetGameByIdAsync(game.Id))!;
+        checkmated.Complete(GameResult.Checkmate, PieceColour.White, now);
+        await NewGateway().CompleteGameAsync(checkmated);
+        resigning.Resign(PieceColour.White, now.AddSeconds(1));
+
+        // Act
+        var completed = await NewGateway().CompleteGameAsync(resigning);
+
+        // Assert: the first result stands.
+        Assert.False(completed);
+        var stored = (await NewGateway().GetGameByIdAsync(game.Id))!;
+        Assert.Equal(GameResult.Checkmate, stored.Result);
+        Assert.Equal(game.WhiteClientId, stored.WinningPlayerId);
+        Assert.Equal(now, stored.CompletedAt);
     }
 }
