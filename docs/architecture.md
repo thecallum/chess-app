@@ -40,6 +40,7 @@ Ranking not yet confirmed. Current list:
 - **Move:** the client sends the move and its move number. In one transaction the server checks turn, move number, game state and clock, validates the move, writes the move and the game, then notifies the opponent.
 - **Rejection:** any rejection makes the client resync from the server.
 - **Timeout:** the scheduler finds in-progress games where last move time plus time left is in the past, ends them and notifies players.
+- **Resignation:** either player can resign at any time while the game is active, on either turn. `GameHub.Resign` completes the game with result `Resignation` and sends both players the final `GameState`. It saves only the result, so a move made at the same moment is not overwritten.
 - **Reconnect or refresh:** rejoin the channel, receive state and history.
 - **Draw offer and rematch:** separate tables, one pending offer, withdrawn by the disconnect hook (best effort).
 - **Restart:** connections drop, clients reconnect and refetch. Stored state is safe because a move and the game update commit together.

@@ -23,6 +23,7 @@ function createFakeConnection() {
     start: vi.fn(() => started),
     stop: vi.fn(() => Promise.resolve()),
     sendMove: vi.fn(() => Promise.resolve()),
+    resign: vi.fn(() => Promise.resolve()),
     onGameState: vi.fn((handler) => (onGameState = handler)),
     onStatusChange: vi.fn((handler) => (onStatusChange = handler)),
   };
@@ -203,6 +204,48 @@ describe("useGameSession", () => {
 
       // Assert
       expect(moveResult).toEqual({ ok: false, error: "illegal_move" });
+    });
+  });
+
+  describe("resign", () => {
+    it("is not connected once the connection has stopped", async () => {
+      // Arrange
+      const fake = setup();
+      const { result, unmount } = renderHook(() => useGameSession("g1"));
+      unmount();
+
+      // Act
+      const resignResult = await result.current.resign();
+
+      // Assert
+      expect(resignResult).toEqual({ ok: false, error: "not_connected" });
+      expect(fake.connection.resign).not.toHaveBeenCalled();
+    });
+
+    it("resigns without waiting for a game state", async () => {
+      // Arrange
+      const fake = setup();
+      const { result } = renderHook(() => useGameSession("g1"));
+
+      // Act
+      const resignResult = await result.current.resign();
+
+      // Assert
+      expect(resignResult).toEqual({ ok: true });
+      expect(fake.connection.resign).toHaveBeenCalledOnce();
+    });
+
+    it("returns the error when resigning fails", async () => {
+      // Arrange
+      const fake = setup();
+      fake.connection.resign.mockRejectedValue(new Error("game_not_active"));
+      const { result } = renderHook(() => useGameSession("g1"));
+
+      // Act
+      const resignResult = await result.current.resign();
+
+      // Assert
+      expect(resignResult).toEqual({ ok: false, error: "game_not_active" });
     });
   });
 });

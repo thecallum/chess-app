@@ -60,10 +60,10 @@ describe("resultText", () => {
 
   it("shows an unknown result as it is", () => {
     // Act
-    const text = resultText("Resignation");
+    const text = resultText("Abandoned");
 
     // Assert
-    expect(text).toBe("Resignation");
+    expect(text).toBe("Abandoned");
   });
 });
 

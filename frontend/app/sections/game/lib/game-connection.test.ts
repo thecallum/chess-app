@@ -174,6 +174,31 @@ describe("createGameConnection", () => {
     });
   });
 
+  describe("resign", () => {
+    it("invokes Resign for this game", async () => {
+      // Arrange
+      const { hub, connection } = setup();
+
+      // Act
+      await connection.resign();
+
+      // Assert
+      expect(hub.invoke).toHaveBeenCalledWith("Resign", "g1");
+    });
+
+    it("rejects when the hub rejects the resignation", async () => {
+      // Arrange
+      const { hub, connection } = setup();
+      hub.invoke.mockRejectedValue(new Error("game_not_active"));
+
+      // Act
+      const resigned = connection.resign();
+
+      // Assert
+      await expect(resigned).rejects.toThrow("game_not_active");
+    });
+  });
+
   describe("onGameState", () => {
     it("passes on states for this game", () => {
       // Arrange

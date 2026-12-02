@@ -4,6 +4,7 @@ import { ConnectionMenu } from "./connection-menu";
 import { GameOverMenu } from "./game-over-menu";
 import { GameStatusBar } from "./game-status-bar";
 import { GameTimer } from "./game-timer";
+import { ResignButton } from "./resign-button";
 import { WaitingForOpponent } from "./waiting-for-opponent";
 import { useLiveGame } from "../hooks/use-live-game";
 
@@ -18,7 +19,9 @@ export function LiveGame({ game }: { game: Game }) {
     turn,
     inCheck,
     canMove,
+    canResign,
     play,
+    resign,
   } = useLiveGame(game);
 
   return (
@@ -28,7 +31,7 @@ export function LiveGame({ game }: { game: Game }) {
       {(optimisticState?.status ?? game.status) === "waiting" && (
         <WaitingForOpponent game={game} />
       )}
-      <div className="mx-auto grid w-full max-w-[calc(100dvh-14.5rem)] grid-rows-[5rem_3rem_auto] gap-2 sm:max-w-[calc(100dvh-16rem)]">
+      <div className="mx-auto grid w-full max-w-[calc(100dvh-18rem)] grid-rows-[5rem_auto_auto] gap-2 sm:max-w-[calc(100dvh-19.5rem)]">
         {/* While waiting, the invite panel above is the page heading. */}
         {optimisticState && optimisticState.status !== "waiting" ? (
           <GameStatusBar
@@ -42,7 +45,17 @@ export function LiveGame({ game }: { game: Game }) {
         ) : (
           <div />
         )}
-        <GameTimer state={state} colour={colour} />
+        <div className="flex flex-col gap-2">
+          <GameTimer state={state} colour={colour} />
+          {/* Keeps its height after the game ends, so the board doesn't move. */}
+          <div
+            role="toolbar"
+            aria-label="Game actions"
+            className="flex h-12 items-center"
+          >
+            {canResign && <ResignButton onResign={resign} />}
+          </div>
+        </div>
         <div className="relative aspect-square w-full">
           {optimisticState ? (
             <ChessBoard

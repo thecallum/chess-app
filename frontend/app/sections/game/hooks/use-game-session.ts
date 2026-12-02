@@ -57,5 +57,17 @@ export function useGameSession(gameId: string) {
     }
   }
 
-  return { state, connectionStatus, move };
+  async function resign(): Promise<MoveResult> {
+    const connection = connectionRef.current;
+    if (!connection) return { ok: false, error: "not_connected" };
+
+    try {
+      await connection.resign();
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, error: (error as Error).message };
+    }
+  }
+
+  return { state, connectionStatus, move, resign };
 }
