@@ -15,6 +15,7 @@ public class GameHubTests
 {
     private readonly Mock<IConnectToGameUseCase> _connectToGameUseCase = new();
     private readonly Mock<ISendMoveUseCase> _sendMoveUseCase = new();
+    private readonly Mock<IResignUseCase> _resignUseCase = new();
 
     // What SignalR normally gives a hub: the caller's connection and user, the
     // groups, and the clients to send to.
@@ -39,7 +40,8 @@ public class GameHubTests
         return new GameHub(
             NullLogger<GameHub>.Instance,
             _connectToGameUseCase.Object,
-            _sendMoveUseCase.Object)
+            _sendMoveUseCase.Object,
+            _resignUseCase.Object)
         {
             Context = _context.Object,
             Groups = _groups.Object,
@@ -169,5 +171,42 @@ public class GameHubTests
         // Assert
         Assert.Null(exception);
         _sendMoveUseCase.Verify(u => u.ExecuteAsync(_playerId, game.Id, 1, AMove), Times.Once);
+    }
+
+    // Resign
+
+    [Fact]
+    public async Task Resign_WhenSuccessful_CompletesWithoutAnError()
+    {
+        // Arrange
+        var game = new Game(_playerId, PieceColour.White);
+        _resignUseCase.Setup(u => u.ExecuteAsync(_playerId, game.Id))
+            .ReturnsAsync(new ResignResult(game, null));
+
+        // Act
+        var exception = await Record.ExceptionAsync(() => NewHub().Resign(game.Id));
+
+        // Assert
+        Assert.Null(exception);
+        _resignUseCase.Verify(u => u.ExecuteAsync(_playerId, game.Id), Times.Once);
+    }
+
+    [Theory]
+    [InlineData(ResignError.NotFound, "not_found")]
+    [InlineData(ResignError.AccessDenied, "access_denied")]
+    [InlineData(ResignError.GameNotActive, "game_not_active")]
+    public async Task Resign_WhenUseCaseReturnsAnError_ThrowsTheMatchingMessage(
+        ResignError error, string expectedMessage)
+    {
+        // Arrange
+        var gameId = Guid.NewGuid();
+        _resignUseCase.Setup(u => u.ExecuteAsync(_playerId, gameId))
+            .ReturnsAsync(new ResignResult(null, error));
+
+        // Act
+        var exception = await Assert.ThrowsAsync<HubException>(() => NewHub().Resign(gameId));
+
+        // Assert
+        Assert.Equal(expectedMessage, exception.Message);
     }
 }

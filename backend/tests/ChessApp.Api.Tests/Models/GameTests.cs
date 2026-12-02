@@ -307,6 +307,37 @@ public class GameTests
         Assert.Equal(now, game.CompletedAt);
     }
 
+    // Resign
+
+    [Theory]
+    [InlineData(PieceColour.White)]
+    [InlineData(PieceColour.Black)]
+    public void Resign_CompletesTheGameAndTheOpponentWins(PieceColour player)
+    {
+        // Arrange
+        var now = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+        var white = Guid.NewGuid();
+        var black = Guid.NewGuid();
+        var game = new Game(white, PieceColour.White)
+        {
+            BlackClientId = black,
+            Status = GameStatus.InProgress,
+            WhiteTimeRemainingMs = 1_000,
+            BlackTimeRemainingMs = 2_000,
+        };
+
+        // Act
+        game.Resign(player, now);
+
+        // Assert: the clocks are left as they were.
+        Assert.Equal(GameStatus.Completed, game.Status);
+        Assert.Equal(GameResult.Resignation, game.Result);
+        Assert.Equal(player == PieceColour.White ? black : white, game.WinningPlayerId);
+        Assert.Equal(now, game.CompletedAt);
+        Assert.Equal(1_000, game.WhiteTimeRemainingMs);
+        Assert.Equal(2_000, game.BlackTimeRemainingMs);
+    }
+
     // Complete
 
     [Fact]

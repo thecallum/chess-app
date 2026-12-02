@@ -34,6 +34,7 @@ builder.Services.AddScoped<IJoinGameUseCase, JoinGameUseCase>();
 builder.Services.AddScoped<IGetGameUseCase, GetGameUseCase>();
 builder.Services.AddScoped<IConnectToGameUseCase, ConnectToGameUseCase>();
 builder.Services.AddScoped<ISendMoveUseCase, SendMoveUseCase>();
+builder.Services.AddScoped<IResignUseCase, ResignUseCase>();
 
 var app = builder.Build();
 

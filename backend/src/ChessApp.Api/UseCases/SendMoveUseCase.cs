@@ -53,7 +53,7 @@ public sealed class SendMoveUseCase : ISendMoveUseCase
         if (timeRemaining < 0)
         {
             game.TimeOut(playerColour, now);
-            if (!await _gamesGateway.SaveAsync(game, moveId)) return new(null, SendMoveError.StaleMove);
+            if (!await _gamesGateway.SaveMoveAsync(game, moveId)) return new(null, SendMoveError.StaleMove);
 
             await _gameNotifier.SendGameStateAsync(game);
             return new(game, SendMoveError.OutOfTime);
@@ -70,7 +70,7 @@ public sealed class SendMoveUseCase : ISendMoveUseCase
 
         // Everything above only changed the game in memory. This is the one write, and it
         // only goes through if nobody else changed the game since it was read.
-        if (!await _gamesGateway.SaveAsync(game, moveId)) return new(null, SendMoveError.StaleMove);
+        if (!await _gamesGateway.SaveMoveAsync(game, moveId)) return new(null, SendMoveError.StaleMove);
 
         // Both players get the new state: position, clocks, and the result if it ended.
         await _gameNotifier.SendGameStateAsync(game);

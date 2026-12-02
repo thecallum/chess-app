@@ -7,7 +7,7 @@ public enum PieceColour { White, Black }
 public enum GameStatus { WaitingForOpponent, WaitingForFirstMove, InProgress, Completed }
 
 // How a completed game ended.
-public enum GameResult { Checkmate, Stalemate, InsufficientMaterial, FiftyMoveRule, Repetition, Timeout }
+public enum GameResult { Checkmate, Stalemate, InsufficientMaterial, FiftyMoveRule, Repetition, Timeout, Resignation }
 
 // Not sealed, and its methods are virtual, so use-case tests can mock their answers
 // and check they were called.
@@ -149,6 +149,13 @@ public class Game
 
         var opponent = player == PieceColour.White ? PieceColour.Black : PieceColour.White;
         Complete(GameResult.Timeout, opponent, now);
+    }
+
+    // The player gave up: the opponent wins.
+    public virtual void Resign(PieceColour player, DateTime now)
+    {
+        var opponent = player == PieceColour.White ? PieceColour.Black : PieceColour.White;
+        Complete(GameResult.Resignation, opponent, now);
     }
 
     // The game is over. The winner is null for a draw.
