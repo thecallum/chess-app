@@ -14,6 +14,12 @@ public interface IGamesGateway
 
     Task<Game?> GetGameByIdAsync(Guid id);
 
+    /// <summary>
+    /// Ids of active games where the player to move ran out of time more than
+    /// <paramref name="offset"/> ago.
+    /// </summary>
+    Task<List<Guid>> GetTimedOutGameIdsAsync(TimeSpan offset);
+
     /// <summary>Seats the player in the empty colour. Safe if two players join at once.</summary>
     Task<JoinGameByCodeResult> JoinGameByCodeAsync(string code, Guid playerId);
 

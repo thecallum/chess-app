@@ -52,7 +52,7 @@ public sealed class SendMoveUseCase : ISendMoveUseCase
         // Out of time: the move isn't played, and the opponent wins.
         if (timeRemaining < 0)
         {
-            game.TimeOut(playerColour, now);
+            game.CompleteByTimeOut(playerColour, now);
             if (!await _gamesGateway.SaveAsync(game, moveId)) return new(null, SendMoveError.StaleMove);
 
             await _gameNotifier.SendGameStateAsync(game);

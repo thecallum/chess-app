@@ -33,7 +33,7 @@ describe("GameTimer", () => {
 
   it("doesn't show the clocks before the game state arrives", () => {
     // Act
-    render(<GameTimer state={undefined} colour="white" />);
+    render(<GameTimer state={undefined} colour="white" onTimeUp={() => {}} />);
 
     // Assert
     expect(screen.queryByText(/white \(/i)).not.toBeInTheDocument();
@@ -55,7 +55,7 @@ describe("GameTimer", () => {
     "labels which clock is the player's ($colour)",
     ({ colour, white, black }) => {
       // Act
-      render(<GameTimer state={state} colour={colour} />);
+      render(<GameTimer state={state} colour={colour} onTimeUp={() => {}} />);
 
       // Assert
       expect(screen.getByText(white)).toBeInTheDocument();
@@ -77,7 +77,7 @@ describe("GameTimer", () => {
       mockTimer(whiteRunning);
 
       // Act
-      render(<GameTimer state={state} colour="white" />);
+      render(<GameTimer state={state} colour="white" onTimeUp={() => {}} />);
 
       // Assert
       expect(screen.getByText(running).parentElement).toHaveClass("bg-primary");
@@ -87,10 +87,10 @@ describe("GameTimer", () => {
 
   it("shows each player's time left", () => {
     // Act
-    render(<GameTimer state={state} colour="white" />);
+    render(<GameTimer state={state} colour="white" onTimeUp={() => {}} />);
 
     // Assert
-    expect(useTimer).toHaveBeenCalledWith(state);
+    expect(useTimer).toHaveBeenCalledWith(state, expect.any(Function));
     expect(screen.getByText("12:34")).toBeInTheDocument();
     expect(screen.getByText("1:05")).toBeInTheDocument();
   });
