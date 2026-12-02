@@ -29,7 +29,7 @@ public class EndTimedOutGamesUseCaseTests
         var game = new Mock<Game>(Guid.NewGuid(), PieceColour.White, null);
         game.Setup(g => g.TryCompleteByTimeOut(Now.UtcDateTime)).Returns(timesOut);
         _gateway.Setup(g => g.GetGameByIdAsync(game.Object.Id)).ReturnsAsync(game.Object);
-        _gateway.Setup(g => g.SaveAsync(game.Object, game.Object.CurrentMove)).ReturnsAsync(true);
+        _gateway.Setup(g => g.SaveMoveAsync(game.Object, game.Object.CurrentMove)).ReturnsAsync(true);
         return game;
     }
 
@@ -52,7 +52,7 @@ public class EndTimedOutGamesUseCaseTests
         Assert.Equal(2, endedCount);
         foreach (var game in new[] { first, second })
         {
-            _gateway.Verify(g => g.SaveAsync(game.Object, game.Object.CurrentMove), Times.Once);
+            _gateway.Verify(g => g.SaveMoveAsync(game.Object, game.Object.CurrentMove), Times.Once);
             _gameNotifier.Verify(n => n.SendGameStateAsync(game.Object), Times.Once);
         }
     }
@@ -69,7 +69,7 @@ public class EndTimedOutGamesUseCaseTests
 
         // Assert
         Assert.Equal(0, endedCount);
-        _gateway.Verify(g => g.SaveAsync(It.IsAny<Game>(), It.IsAny<int>()), Times.Never);
+        _gateway.Verify(g => g.SaveMoveAsync(It.IsAny<Game>(), It.IsAny<int>()), Times.Never);
         _gameNotifier.Verify(n => n.SendGameStateAsync(It.IsAny<Game>()), Times.Never);
     }
 
@@ -78,7 +78,7 @@ public class EndTimedOutGamesUseCaseTests
     {
         // Arrange
         var failing = NewStoredGame(timesOut: true);
-        _gateway.Setup(g => g.SaveAsync(failing.Object, It.IsAny<int>())).ThrowsAsync(new InvalidOperationException());
+        _gateway.Setup(g => g.SaveMoveAsync(failing.Object, It.IsAny<int>())).ThrowsAsync(new InvalidOperationException());
         var working = NewStoredGame(timesOut: true);
         GatewayFindsTimedOut(failing, working);
 
