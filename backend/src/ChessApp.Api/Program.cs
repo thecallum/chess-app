@@ -9,9 +9,19 @@ using ChessApp.Api.UseCases;
 using ChessApp.Api.UseCases.Interfaces;
 using Coravel;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Behind the Caddy proxy the API sees plain HTTP, so trust its forwarded headers.
+// Safe because only the proxy can reach the API's port.
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
 
 builder.Services.AddControllers()
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
@@ -48,6 +58,8 @@ builder.Services.AddScoped<IRejectDrawUseCase, RejectDrawUseCase>();
 builder.Services.AddScoped<IWithdrawDrawUseCase, WithdrawDrawUseCase>();
 
 var app = builder.Build();
+
+app.UseForwardedHeaders();
 
 // On unless Scheduler:Enabled is false. The API tests turn it off and run jobs themselves.
 if (app.Configuration.GetValue("Scheduler:Enabled", true))

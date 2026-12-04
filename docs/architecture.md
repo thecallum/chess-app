@@ -25,7 +25,7 @@ Ranking not yet confirmed. Current list:
 - **Scheduler:** a hosted background service inside the API process (not a separate project). Ends timed-out games and cleans up never-started games. Safe because v1 runs exactly one API instance.
 - **Postgres:** all durable state, hosted separately from the app.
 - **Backplane (later):** managed Redis or similar, to carry events between API instances.
-- Everything except Postgres runs in one Docker image on a cheap VPS, alongside the static frontend files.
+- **Hosting:** the frontend is static files on Cloudflare Pages (`chess.thecallum.com`). The API runs as one Docker image on a DigitalOcean Droplet behind Caddy, which handles HTTPS (`chess-api.thecallum.com`). Postgres is Neon. GitHub Actions builds the image, pushes it to ghcr.io and deploys it over SSH. See [deploy-droplet.md](deploy-droplet.md).
 
 ## Data
 - **games:** colours, owner, clients, board state, last move time, time remaining per player, state (never started, in progress, finished), result, invite code, created time.
