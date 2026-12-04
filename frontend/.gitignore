@@ -9,3 +9,5 @@
 # Playwright
 /test-results/
 /playwright-report/
+
+**/.wrangler/
