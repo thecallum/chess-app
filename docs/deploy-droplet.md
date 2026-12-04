@@ -7,7 +7,7 @@ GitHub Actions ([deploy-backend.yml](../.github/workflows/deploy-backend.yml)) b
 3. Copies [deploy/](../deploy) across, logs in to ghcr.io with the job's token, and runs `docker compose pull && up -d`.
 4. Posts to `/api/session` and fails the run if it doesn't get a 204.
 
-It runs on every push, and can be started by hand from the Actions tab.
+It isn't started on its own. [pipeline.yml](../.github/workflows/pipeline.yml) runs the backend, frontend and e2e checks on every push, and calls the deploy workflows (this one and the frontend's) only on `main`, and only if every check passed. To redeploy, use "Re-run all jobs" on the pipeline run.
 
 ## One-time setup
 

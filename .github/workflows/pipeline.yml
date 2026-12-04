@@ -1,0 +1,40 @@
+name: Pipeline
+
+# Every push runs all the checks. Only main, and only if they all pass,
+# goes on to deploy the API and the frontend.
+on:
+  push:
+
+# A newer push to a branch cancels its older run. Main is never cancelled,
+# so a deploy isn't cut off halfway.
+concurrency:
+  group: pipeline-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  backend-tests:
+    uses: ./.github/workflows/backend-tests.yml
+
+  frontend-tests:
+    uses: ./.github/workflows/frontend-tests.yml
+
+  e2e-tests:
+    uses: ./.github/workflows/e2e-tests.yml
+
+  deploy-backend:
+    if: github.ref == 'refs/heads/main'
+    needs: [backend-tests, frontend-tests, e2e-tests]
+    uses: ./.github/workflows/deploy-backend.yml
+    secrets: inherit
+    permissions:
+      contents: read
+      packages: write
+
+  deploy-frontend:
+    if: github.ref == 'refs/heads/main'
+    needs: [backend-tests, frontend-tests, e2e-tests]
+    uses: ./.github/workflows/deploy-frontend.yml
+    secrets: inherit

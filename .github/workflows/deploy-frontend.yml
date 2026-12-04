@@ -1,12 +1,7 @@
 name: Deploy frontend
 
 on:
-  push:
-  workflow_dispatch:
-
-concurrency:
-  group: deploy-frontend
-  cancel-in-progress: false
+  workflow_call:
 
 permissions:
   contents: read

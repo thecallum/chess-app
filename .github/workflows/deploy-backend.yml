@@ -1,12 +1,7 @@
 name: Deploy backend
 
 on:
-  push:
-  workflow_dispatch:
-
-concurrency:
-  group: deploy-backend
-  cancel-in-progress: false
+  workflow_call:
 
 env:
   IMAGE: ghcr.io/thecallum/chess-api
