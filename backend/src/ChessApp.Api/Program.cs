@@ -26,6 +26,7 @@ builder.Services.AddDbContext<ChessDbContext>((services, options) =>
     options.UseNpgsql(services.GetRequiredService<IConfiguration>().GetConnectionString("Default")
         ?? throw new InvalidOperationException("Missing connection string ConnectionStrings:Default.")));
 builder.Services.AddScoped<IGamesGateway, GamesGateway>();
+builder.Services.AddScoped<IDrawOffersGateway, DrawOffersGateway>();
 // Scoped: the board holds one position, so each request gets its own.
 builder.Services.AddScoped<IChessBoard, ChessBoardWrapper>();
 builder.Services.AddScoped<IChessEngine, ChessEngine>();
@@ -41,6 +42,10 @@ builder.Services.AddScoped<IEndTimedOutGamesUseCase, EndTimedOutGamesUseCase>();
 builder.Services.AddScheduler();
 builder.Services.AddTransient<EndTimedOutGamesJob>();
 builder.Services.AddScoped<IResignUseCase, ResignUseCase>();
+builder.Services.AddScoped<IOfferDrawUseCase, OfferDrawUseCase>();
+builder.Services.AddScoped<IAcceptDrawUseCase, AcceptDrawUseCase>();
+builder.Services.AddScoped<IRejectDrawUseCase, RejectDrawUseCase>();
+builder.Services.AddScoped<IWithdrawDrawUseCase, WithdrawDrawUseCase>();
 
 var app = builder.Build();
 

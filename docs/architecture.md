@@ -42,7 +42,8 @@ Ranking not yet confirmed. Current list:
 - **Timeout:** the scheduler finds in-progress games where last move time plus time left is in the past, ends them and notifies players.
 - **Resignation:** either player can resign at any time while the game is active, on either turn. `GameHub.Resign` completes the game with result `Resignation` and sends both players the final `GameState`. It saves only the result, so a move made at the same moment is not overwritten.
 - **Reconnect or refresh:** rejoin the channel, receive state and history.
-- **Draw offer and rematch:** separate tables, one pending offer, withdrawn by the disconnect hook (best effort).
+- **Draw offer:** its own table, with at most one pending offer per game (a partial unique index). `GameHub` has `OfferDraw`, `AcceptDraw`, `RejectDraw` and `WithdrawDraw`. Every change is sent as a `GameState` with a `drawOffer` of `{ offeredBy, status }`, where status is `offered`, `rejected` or `withdrawn`. Accepting completes the game with result `DrawByAgreement`. Any move closes a pending offer: rejected if the opponent moved, withdrawn if the offerer did. The clock is never paused.
+- **Rematch:** separate table, one pending offer.
 - **Restart:** connections drop, clients reconnect and refetch. Stored state is safe because a move and the game update commit together.
 
 ## Decisions

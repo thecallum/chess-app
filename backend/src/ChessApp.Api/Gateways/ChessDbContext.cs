@@ -10,6 +10,7 @@ public sealed class ChessDbContext : DbContext
     }
 
     public DbSet<Game> Games => Set<Game>();
+    public DbSet<DrawOffer> DrawOffers => Set<DrawOffer>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -28,6 +29,22 @@ public sealed class ChessDbContext : DbContext
             game.Property(g => g.CreatedAt);
             game.Property(g => g.WhiteTimeRemainingMs);
             game.Property(g => g.BlackTimeRemainingMs);
+
+            game.Ignore(g => g.LatestDrawOffer);
+        });
+
+        modelBuilder.Entity<DrawOffer>(offer =>
+        {
+            offer.HasKey(o => o.Id);
+            offer.Property(o => o.Id).ValueGeneratedNever();
+
+            offer.Property(o => o.Status).HasConversion<string>().HasMaxLength(30);
+
+            offer.HasOne<Game>().WithMany().HasForeignKey(o => o.GameId);
+
+            // One pending offer per game. This is what makes two offers at once detectable.
+            offer.HasIndex(o => o.GameId).IsUnique().HasFilter("\"Status\" = 'Pending'");
+            offer.HasIndex(o => new { o.GameId, o.CreatedAt });
         });
     }
 }

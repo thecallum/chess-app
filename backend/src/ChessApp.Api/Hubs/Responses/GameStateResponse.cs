@@ -10,4 +10,5 @@ public sealed record GameStateResponse(
     int BlackTimeRemainingMs,
     DateTime? LastMoveAt,
     string? Result,
-    string? Winner);
+    string? Winner,
+    DrawOfferResponse? DrawOffer);

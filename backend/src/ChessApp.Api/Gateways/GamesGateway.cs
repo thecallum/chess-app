@@ -32,8 +32,18 @@ public sealed class GamesGateway : IGamesGateway
         }
     }
 
-    public Task<Game?> GetGameByIdAsync(Guid id) =>
-        _db.Games.AsNoTracking().SingleOrDefaultAsync(g => g.Id == id);
+    public async Task<Game?> GetGameByIdAsync(Guid id)
+    {
+        var game = await _db.Games.AsNoTracking().SingleOrDefaultAsync(g => g.Id == id);
+        if (game is null) return null;
+
+        game.LatestDrawOffer = await _db.DrawOffers.AsNoTracking()
+            .Where(o => o.GameId == id)
+            .OrderByDescending(o => o.CreatedAt)
+            .FirstOrDefaultAsync();
+
+        return game;
+    }
 
     public Task<List<Guid>> GetTimedOutGameIdsAsync(TimeSpan offset)
     {

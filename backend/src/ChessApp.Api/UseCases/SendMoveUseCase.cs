@@ -11,17 +11,20 @@ public sealed record SendMoveResult(Game? Game, SendMoveError? Error);
 public sealed class SendMoveUseCase : ISendMoveUseCase
 {
     private readonly IGamesGateway _gamesGateway;
+    private readonly IDrawOffersGateway _drawOffersGateway;
     private readonly IChessEngine _chessEngine;
     private readonly TimeProvider _timeProvider;
     private readonly IGameNotifier _gameNotifier;
 
     public SendMoveUseCase(
         IGamesGateway games,
+        IDrawOffersGateway drawOffersGateway,
         IChessEngine chessEngine,
         TimeProvider timeProvider,
         IGameNotifier gameNotifier)
     {
         _gamesGateway = games;
+        _drawOffersGateway = drawOffersGateway;
         _chessEngine = chessEngine;
         _timeProvider = timeProvider;
         _gameNotifier = gameNotifier;
@@ -72,10 +75,30 @@ public sealed class SendMoveUseCase : ISendMoveUseCase
         // only goes through if nobody else changed the game since it was read.
         if (!await _gamesGateway.SaveMoveAsync(game, moveId)) return new(null, SendMoveError.StaleMove);
 
+        await CloseDrawOfferAsync(game, playerId, now);
+
         // Both players get the new state: position, clocks, and the result if it ended.
         await _gameNotifier.SendGameStateAsync(game);
 
         return new(game, null);
+    }
+
+    // A move closes a pending draw offer: rejected if the opponent moved, withdrawn if the offerer did.
+    private async Task CloseDrawOfferAsync(Game game, Guid playerId, DateTime now)
+    {
+        if (game.LatestDrawOffer is not { } offer || !offer.IsPending()) return;
+
+        var status = offer.OfferedById == playerId ? DrawOfferStatus.Withdrawn : DrawOfferStatus.Rejected;
+
+        if (await _drawOffersGateway.ResolveAsync(offer.Id, status, now))
+        {
+            offer.Status = status;
+            offer.ResolvedAt = now;
+            return;
+        }
+
+        // Closed by someone else since the game was read, so show its stored state.
+        game.LatestDrawOffer = await _drawOffersGateway.GetLatestAsync(game.Id);
     }
 
     // Null when the player is in the game, the game is active, the client is on the
