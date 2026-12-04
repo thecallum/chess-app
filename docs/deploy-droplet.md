@@ -1,37 +1,34 @@
 # Deploying the API to a Droplet
 
-GitHub Actions ([deploy-backend.yml](../.github/workflows/deploy-backend.yml)) builds the backend image, pushes it to `ghcr.io/thecallum/chess-api`, copies [deploy/](../deploy) to `/opt/chess/` on the Droplet and runs `docker compose pull && up -d`. It runs on pushes to `main` that touch `backend/` or `deploy/`, and can be started by hand from the Actions tab.
+GitHub Actions ([deploy-backend.yml](../.github/workflows/deploy-backend.yml)) builds the backend image, pushes it to `ghcr.io/thecallum/chess-api`, then on the Droplet:
+
+1. Creates `/opt/chess/` and installs Docker if it is missing.
+2. Overwrites `/opt/chess/.env` from the `DATABASE_CONNECTION_STRING` secret.
+3. Copies [deploy/](../deploy) across, logs in to ghcr.io with the job's token, and runs `docker compose pull && up -d`.
+4. Posts to `/api/session` and fails the run if it doesn't get a 204.
+
+It runs on every push, and can be started by hand from the Actions tab.
 
 ## One-time setup
 
-1. **Droplet.** Docker on Ubuntu image, 1 GB RAM, in the region nearest the Neon database.
-2. **Deploy user.** A non-root user in the `docker` group, with `/opt/chess/` owned by it.
-   ```
-   adduser deploy
-   usermod -aG docker deploy
-   mkdir -p /opt/chess && chown deploy:deploy /opt/chess
-   ```
-3. **Deploy key.** On your machine run `ssh-keygen -t ed25519 -f chess-deploy -N ""`. Append `chess-deploy.pub` to `/home/deploy/.ssh/authorized_keys` on the Droplet.
-4. **Firewall.** `ufw allow OpenSSH && ufw allow 80,443/tcp && ufw enable`. Add the same ports to any DigitalOcean cloud firewall.
-5. **DNS.** An `A` record for `chess-api` pointing at the Droplet IP, set to DNS only in Cloudflare.
-6. **Config on the Droplet.** Create `/opt/chess/.env`, never committed:
-   ```
-   ConnectionStrings__Default=<Neon connection string>
-   ```
-7. **Pull access.** The ghcr package is private. Create a GitHub personal access token with only `read:packages`, then on the Droplet as `deploy`:
-   ```
-   echo <token> | docker login ghcr.io -u thecallum --password-stdin
-   ```
-8. **GitHub secrets** (repo Settings, Secrets and variables, Actions):
+1. **Droplet.** Any Ubuntu Droplet with 1 GB RAM, in the region nearest the Neon database. Docker is installed by the workflow if missing.
+2. **Deploy key.** On your machine run `ssh-keygen -t ed25519 -f ~/.ssh/chess-deploy -N ""`. Append `chess-deploy.pub` to `/root/.ssh/authorized_keys` on the Droplet. The workflow logs in as `root`.
+3. **Firewall.** Open ports 22, 80 and 443 (`ufw allow OpenSSH && ufw allow 80,443/tcp && ufw enable`), and the same in any DigitalOcean cloud firewall.
+4. **DNS.** An `A` record for `chess-api` pointing at the Droplet IP, set to DNS only in Cloudflare.
+5. **GitHub secrets** (repo Settings, Secrets and variables, Actions):
    - `DROPLET_HOST`: the Droplet IP.
-   - `DROPLET_USER`: `deploy`.
-   - `DROPLET_SSH_KEY`: the full contents of the private key `chess-deploy`.
+   - `DROPLET_USER`: `root`.
+   - `DROPLET_SSH_KEY`: the full contents of the private key `~/.ssh/chess-deploy`.
+   - `DATABASE_CONNECTION_STRING`: the Neon connection string, as `Host=<neon-host>;Database=<db>;Username=<user>;Password=<password>;SSL Mode=Require`. Use Npgsql's key-value format, not Neon's `postgresql://` URL. Write a `$` in a password as `$$`.
+
+## Changing environment variables
+
+The workflow writes `/opt/chess/.env` from the secrets on every deploy, replacing the file. To add a variable, add a secret and a line in the "Write environment file" step. To remove one, delete its line from that step.
 
 ## Checking it
 
-- The workflow's last step posts to `/api/session` and expects 204.
 - On the Droplet: `docker compose -f /opt/chess/docker-compose.prod.yml logs -f api` and `docker stats`.
 
 ## Rolling back
 
-Images are tagged with the commit SHA. On the Droplet, run `IMAGE_TAG=<sha> docker compose -f docker-compose.prod.yml up -d`.
+Images are tagged with the commit SHA. On the Droplet, run `IMAGE_TAG=<sha> docker compose -f /opt/chess/docker-compose.prod.yml up -d`.

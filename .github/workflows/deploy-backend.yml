@@ -60,6 +60,16 @@ jobs:
             "mkdir -p /opt/chess \
             && (command -v docker >/dev/null || curl -fsSL https://get.docker.com | sh)"
 
+      # Replaces the whole file each deploy, so a variable removed from the
+      # secret is removed from the server too.
+      - name: Write environment file
+        env:
+          DATABASE_CONNECTION_STRING: ${{ secrets.DATABASE_CONNECTION_STRING }}
+        run: |
+          [ -n "$DATABASE_CONNECTION_STRING" ] || { echo "The DATABASE_CONNECTION_STRING secret is empty"; exit 1; }
+          printf 'ConnectionStrings__Default=%s\n' "$DATABASE_CONNECTION_STRING" | ssh -i ~/.ssh/deploy_key "${{ secrets.DROPLET_USER }}@${{ secrets.DROPLET_HOST }}" \
+            "umask 077 && cat > /opt/chess/.env"
+
       - name: Copy compose file and Caddyfile
         run: |
           scp -i ~/.ssh/deploy_key deploy/docker-compose.prod.yml deploy/Caddyfile \
