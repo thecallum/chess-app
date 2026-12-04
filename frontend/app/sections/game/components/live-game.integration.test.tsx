@@ -514,6 +514,102 @@ describe("LiveGame", () => {
     });
   });
 
+  describe("draw offers", () => {
+    it("sends a draw offer to the server when the player proposes a draw", async () => {
+      // Arrange
+      const server = createFakeServer();
+      await renderLiveGame();
+      server.sendState(gameState());
+
+      // Act
+      await userEvent.click(
+        screen.getByRole("button", { name: "Propose a draw" }),
+      );
+
+      // Assert
+      expect(server.connection.offerDraw).toHaveBeenCalledOnce();
+    });
+
+    it("withdraws the draw offer on the server when the player withdraws it", async () => {
+      // Arrange
+      const server = createFakeServer();
+      await renderLiveGame();
+      server.sendState(
+        gameState({ drawOffer: { offeredBy: "white", status: "offered" } }),
+      );
+
+      // Act
+      await userEvent.click(screen.getByRole("button", { name: "Withdraw" }));
+
+      // Assert
+      expect(server.connection.withdrawDraw).toHaveBeenCalledOnce();
+    });
+
+    it("shows a view draw offer button when the opponent has offered a draw", async () => {
+      // Arrange
+      const server = createFakeServer();
+      await renderLiveGame();
+
+      // Act
+      server.sendState(
+        gameState({ drawOffer: { offeredBy: "black", status: "offered" } }),
+      );
+
+      // Assert
+      expect(
+        screen.getByRole("button", { name: "View draw offer" }),
+      ).toBeInTheDocument();
+    });
+
+    it("accepts the draw offer on the server when the player accepts it", async () => {
+      // Arrange
+      const server = createFakeServer();
+      await renderLiveGame();
+      server.sendState(
+        gameState({ drawOffer: { offeredBy: "black", status: "offered" } }),
+      );
+      await userEvent.click(
+        screen.getByRole("button", { name: "View draw offer" }),
+      );
+
+      // Act
+      await userEvent.click(
+        within(screen.getByRole("dialog", { name: "Draw offered" })).getByRole(
+          "button",
+          { name: "Accept" },
+        ),
+      );
+
+      // Assert
+      expect(server.connection.acceptDraw).toHaveBeenCalledOnce();
+      expect(server.connection.rejectDraw).not.toHaveBeenCalled();
+    });
+
+    it("declines the draw offer on the server when the player declines it", async () => {
+      // Arrange
+      const server = createFakeServer();
+      await renderLiveGame();
+      server.sendState(
+        gameState({ drawOffer: { offeredBy: "black", status: "offered" } }),
+      );
+      await userEvent.click(
+        screen.getByRole("button", { name: "View draw offer" }),
+      );
+
+      // Act
+      await userEvent.click(
+        within(screen.getByRole("dialog", { name: "Draw offered" })).getByRole(
+          "button",
+          { name: "Decline" },
+        ),
+      );
+
+      // Assert
+      expect(server.connection.rejectDraw).toHaveBeenCalledOnce();
+      expect(server.connection.acceptDraw).not.toHaveBeenCalled();
+    });
+  });
+
   describe("connection status", () => {
     it("shows the reconnecting menu while the connection is lost", async () => {
       // Arrange

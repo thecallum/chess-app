@@ -225,3 +225,93 @@ test("both players see the same time on the running clock", async ({
 
   await guest.close();
 });
+
+const viewOffer = (page: Page) =>
+  page.getByRole("button", { name: "View draw offer" });
+
+async function proposeDraw(page: Page) {
+  await page.getByRole("button", { name: "Propose a draw" }).click();
+}
+
+test("a draw offer appears for the opponent and disappears when withdrawn", async ({
+  page,
+  browser,
+}) => {
+  const { white, black, guest } = await startGame(page, browser);
+
+  // White proposes, and black sees the offer.
+  await proposeDraw(white);
+  await expect(white.getByText("You proposed a draw")).toBeVisible();
+  await expect(viewOffer(black)).toBeVisible();
+
+  // White withdraws, and the offer goes from black's screen.
+  await white.getByRole("button", { name: "Withdraw" }).click();
+  await expect(viewOffer(black)).toBeHidden();
+  await expect(black.getByText("No draw offers")).toBeVisible();
+
+  await guest.close();
+});
+
+test("accepting a draw offer completes the game for both players", async ({
+  page,
+  browser,
+}) => {
+  const { white, black, guest } = await startGame(page, browser);
+  await proposeDraw(white);
+
+  // Black opens the offer and accepts it.
+  await viewOffer(black).click();
+  await black
+    .getByRole("dialog", { name: "Draw offered" })
+    .getByRole("button", { name: "Accept" })
+    .click();
+
+  for (const player of [white, black]) {
+    const menu = player.getByRole("dialog", { name: "Game over" });
+    await expect(menu.getByText("Draw", { exact: true })).toBeVisible();
+    await expect(menu.getByText("By agreement")).toBeVisible();
+  }
+
+  await guest.close();
+});
+
+test("declining a draw offer closes the offer", async ({ page, browser }) => {
+  const { white, black, guest } = await startGame(page, browser);
+  await proposeDraw(white);
+
+  // Black opens the offer and declines it.
+  await viewOffer(black).click();
+  await black
+    .getByRole("dialog", { name: "Draw offered" })
+    .getByRole("button", { name: "Decline" })
+    .click();
+
+  // The offer is gone for black, and white is told and can offer again.
+  await expect(viewOffer(black)).toBeHidden();
+  await expect(white.getByText("Draw declined")).toBeVisible();
+  await expect(
+    white.getByRole("button", { name: "Propose a draw" }),
+  ).toBeVisible();
+
+  await guest.close();
+});
+
+test("making a move rejects a pending draw offer", async ({
+  page,
+  browser,
+}) => {
+  const { white, black, guest } = await startGame(page, browser);
+  await move(white, "e2", "e4");
+  await expect(black.getByRole("heading", { name: "Your move" })).toBeVisible();
+  await proposeDraw(white);
+  await expect(viewOffer(black)).toBeVisible();
+
+  // Black ignores the offer and plays a move instead.
+  await move(black, "e7", "e5");
+
+  // The offer closes for black, and white is told it was declined.
+  await expect(viewOffer(black)).toBeHidden();
+  await expect(white.getByText("Draw declined")).toBeVisible();
+
+  await guest.close();
+});
