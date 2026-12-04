@@ -104,4 +104,93 @@ public class GameStateResponseFactoryTests
         Assert.Equal("Stalemate", response.Result);
         Assert.Null(response.Winner);
     }
+
+    // A game in progress with white and black joined, and the given latest offer.
+    private static Game NewActiveGame(Guid white, Guid black, DrawOffer? offer) =>
+        new(white, PieceColour.White)
+        {
+            BlackClientId = black,
+            Status = GameStatus.InProgress,
+            LatestDrawOffer = offer,
+        };
+
+    [Fact]
+    public void Create_WhenGameHasNoDrawOffer_ReturnsNoDrawOffer()
+    {
+        // Arrange
+        var game = NewActiveGame(Guid.NewGuid(), Guid.NewGuid(), offer: null);
+
+        // Act
+        var response = GameStateResponseFactory.Create(game);
+
+        // Assert
+        Assert.Null(response.DrawOffer);
+    }
+
+    [Fact]
+    public void Create_WhenGameNotActive_ReturnsNoDrawOffer()
+    {
+        // Arrange
+        var white = Guid.NewGuid();
+        var game = NewActiveGame(white, Guid.NewGuid(), new DrawOffer(Guid.NewGuid(), white, DateTime.UtcNow));
+        game.Status = GameStatus.Completed;
+
+        // Act
+        var response = GameStateResponseFactory.Create(game);
+
+        // Assert
+        Assert.Null(response.DrawOffer);
+    }
+
+    [Fact]
+    public void Create_WhenDrawOfferAccepted_ReturnsNoDrawOffer()
+    {
+        // Arrange: an accepted offer shows as the game's result, not as an offer.
+        var white = Guid.NewGuid();
+        var offer = new DrawOffer(Guid.NewGuid(), white, DateTime.UtcNow) { Status = DrawOfferStatus.Accepted };
+        var game = NewActiveGame(white, Guid.NewGuid(), offer);
+
+        // Act
+        var response = GameStateResponseFactory.Create(game);
+
+        // Assert
+        Assert.Null(response.DrawOffer);
+    }
+
+    [Theory]
+    [InlineData(DrawOfferStatus.Pending, "offered")]
+    [InlineData(DrawOfferStatus.Rejected, "rejected")]
+    [InlineData(DrawOfferStatus.Withdrawn, "withdrawn")]
+    public void Create_WhenGameHasDrawOffer_ReturnsItsStatusText(DrawOfferStatus status, string expected)
+    {
+        // Arrange
+        var white = Guid.NewGuid();
+        var offer = new DrawOffer(Guid.NewGuid(), white, DateTime.UtcNow) { Status = status };
+        var game = NewActiveGame(white, Guid.NewGuid(), offer);
+
+        // Act
+        var response = GameStateResponseFactory.Create(game);
+
+        // Assert
+        Assert.Equal(expected, response.DrawOffer?.Status);
+    }
+
+    [Theory]
+    [InlineData(PieceColour.White, "white")]
+    [InlineData(PieceColour.Black, "black")]
+    public void Create_WhenGameHasDrawOffer_ReturnsTheColourOfThePlayerWhoOfferedIt(PieceColour offerer, string expected)
+    {
+        // Arrange
+        var white = Guid.NewGuid();
+        var black = Guid.NewGuid();
+        var offeredById = offerer == PieceColour.White ? white : black;
+        var offer = new DrawOffer(Guid.NewGuid(), offeredById, DateTime.UtcNow);
+        var game = NewActiveGame(white, black, offer);
+
+        // Act
+        var response = GameStateResponseFactory.Create(game);
+
+        // Assert
+        Assert.Equal(expected, response.DrawOffer?.OfferedBy);
+    }
 }

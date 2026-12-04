@@ -18,19 +18,31 @@ public class GameHub : Hub
     private readonly ISendMoveUseCase _sendMoveUseCase;
     private readonly IConfirmGameEndUseCase _confirmGameEndUseCase;
     private readonly IResignUseCase _resignUseCase;
+    private readonly IOfferDrawUseCase _offerDrawUseCase;
+    private readonly IAcceptDrawUseCase _acceptDrawUseCase;
+    private readonly IRejectDrawUseCase _rejectDrawUseCase;
+    private readonly IWithdrawDrawUseCase _withdrawDrawUseCase;
 
     public GameHub(
         ILogger<GameHub> logger,
         IConnectToGameUseCase connectToGameUseCase,
         ISendMoveUseCase sendMoveUseCase,
         IConfirmGameEndUseCase confirmGameEndUseCase,
-        IResignUseCase resignUseCase)
+        IResignUseCase resignUseCase,
+        IOfferDrawUseCase offerDrawUseCase,
+        IAcceptDrawUseCase acceptDrawUseCase,
+        IRejectDrawUseCase rejectDrawUseCase,
+        IWithdrawDrawUseCase withdrawDrawUseCase)
     {
         _logger = logger;
         _connectToGameUseCase = connectToGameUseCase;
         _sendMoveUseCase = sendMoveUseCase;
         _confirmGameEndUseCase = confirmGameEndUseCase;
         _resignUseCase = resignUseCase;
+        _offerDrawUseCase = offerDrawUseCase;
+        _acceptDrawUseCase = acceptDrawUseCase;
+        _rejectDrawUseCase = rejectDrawUseCase;
+        _withdrawDrawUseCase = withdrawDrawUseCase;
     }
 
     private static string Group(Guid gameId) => $"game:{gameId}";
@@ -103,6 +115,56 @@ public class GameHub : Hub
 
         if (result.Error == ResignError.NotFound) throw new HubException("not_found");
         if (result.Error == ResignError.GameNotActive) throw new HubException("game_not_active");
+        if (result.Error is not null) throw new HubException("access_denied");
+    }
+
+    // The draw methods below don't return anything: the use case sends both players the new
+    // GameState, with the offer's status in it.
+    public async Task OfferDraw(Guid gameId)
+    {
+        var playerId = Context.User!.PlayerId();
+
+        var result = await _offerDrawUseCase.ExecuteAsync(playerId, gameId);
+
+        if (result.Error == OfferDrawError.NotFound) throw new HubException("not_found");
+        if (result.Error == OfferDrawError.GameNotActive) throw new HubException("game_not_active");
+        if (result.Error == OfferDrawError.OfferAlreadyPending) throw new HubException("offer_already_pending");
+        if (result.Error is not null) throw new HubException("access_denied");
+    }
+
+    public async Task AcceptDraw(Guid gameId)
+    {
+        var playerId = Context.User!.PlayerId();
+
+        var result = await _acceptDrawUseCase.ExecuteAsync(playerId, gameId);
+
+        if (result.Error == AcceptDrawError.NotFound) throw new HubException("not_found");
+        if (result.Error == AcceptDrawError.GameNotActive) throw new HubException("game_not_active");
+        if (result.Error == AcceptDrawError.NoPendingOffer) throw new HubException("no_pending_offer");
+        if (result.Error is not null) throw new HubException("access_denied");
+    }
+
+    public async Task RejectDraw(Guid gameId)
+    {
+        var playerId = Context.User!.PlayerId();
+
+        var result = await _rejectDrawUseCase.ExecuteAsync(playerId, gameId);
+
+        if (result.Error == RejectDrawError.NotFound) throw new HubException("not_found");
+        if (result.Error == RejectDrawError.GameNotActive) throw new HubException("game_not_active");
+        if (result.Error == RejectDrawError.NoPendingOffer) throw new HubException("no_pending_offer");
+        if (result.Error is not null) throw new HubException("access_denied");
+    }
+
+    public async Task WithdrawDraw(Guid gameId)
+    {
+        var playerId = Context.User!.PlayerId();
+
+        var result = await _withdrawDrawUseCase.ExecuteAsync(playerId, gameId);
+
+        if (result.Error == WithdrawDrawError.NotFound) throw new HubException("not_found");
+        if (result.Error == WithdrawDrawError.GameNotActive) throw new HubException("game_not_active");
+        if (result.Error == WithdrawDrawError.NoPendingOffer) throw new HubException("no_pending_offer");
         if (result.Error is not null) throw new HubException("access_denied");
     }
 }

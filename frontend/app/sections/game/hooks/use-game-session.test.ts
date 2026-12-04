@@ -24,6 +24,10 @@ function createFakeConnection() {
     stop: vi.fn(() => Promise.resolve()),
     sendMove: vi.fn(() => Promise.resolve()),
     resign: vi.fn(() => Promise.resolve()),
+    offerDraw: vi.fn(() => Promise.resolve()),
+    acceptDraw: vi.fn(() => Promise.resolve()),
+    rejectDraw: vi.fn(() => Promise.resolve()),
+    withdrawDraw: vi.fn(() => Promise.resolve()),
     confirmGameEnd: vi.fn(() => Promise.resolve()),
     onGameState: vi.fn((handler) => (onGameState = handler)),
     onStatusChange: vi.fn((handler) => (onStatusChange = handler)),
@@ -50,6 +54,7 @@ const gameState = (
   lastMoveAt: null,
   result: null,
   winner: null,
+  drawOffer: null,
   ...overrides,
 });
 
@@ -249,6 +254,51 @@ describe("useGameSession", () => {
       expect(resignResult).toEqual({ ok: false, error: "game_not_active" });
     });
   });
+
+  describe.each(["offerDraw", "acceptDraw", "rejectDraw", "withdrawDraw"] as const)(
+    "%s",
+    (method) => {
+      it("is not connected once the connection has stopped", async () => {
+        // Arrange
+        const fake = setup();
+        const { result, unmount } = renderHook(() => useGameSession("g1"));
+        unmount();
+
+        // Act
+        const drawResult = await result.current[method]();
+
+        // Assert
+        expect(drawResult).toEqual({ ok: false, error: "not_connected" });
+        expect(fake.connection[method]).not.toHaveBeenCalled();
+      });
+
+      it("sends the request without waiting for a game state", async () => {
+        // Arrange
+        const fake = setup();
+        const { result } = renderHook(() => useGameSession("g1"));
+
+        // Act
+        const drawResult = await result.current[method]();
+
+        // Assert
+        expect(drawResult).toEqual({ ok: true });
+        expect(fake.connection[method]).toHaveBeenCalledOnce();
+      });
+
+      it("returns the error when the request fails", async () => {
+        // Arrange
+        const fake = setup();
+        fake.connection[method].mockRejectedValue(new Error("game_not_active"));
+        const { result } = renderHook(() => useGameSession("g1"));
+
+        // Act
+        const drawResult = await result.current[method]();
+
+        // Assert
+        expect(drawResult).toEqual({ ok: false, error: "game_not_active" });
+      });
+    },
+  );
 
   describe("confirmGameEnd", () => {
     it("asks the connection to confirm the game has ended", () => {

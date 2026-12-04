@@ -20,6 +20,7 @@ const gameState = (
   lastMoveAt: null,
   result: null,
   winner: null,
+  drawOffer: null,
   ...overrides,
 });
 

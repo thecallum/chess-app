@@ -94,6 +94,45 @@ public class GamesGatewayTests : IAsyncLifetime
         Assert.Equal(game.GameInviteCode, found.GameInviteCode);
     }
 
+    [Fact]
+    public async Task GetGameByIdAsync_WhenGameHasManyDrawOffers_IncludesTheLatest()
+    {
+        // Arrange: the first offer is closed so a second can be made.
+        var now = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+        var game = NewGame();
+        game.BlackClientId = Guid.NewGuid();
+        game.Status = GameStatus.InProgress;
+        await NewGateway().CreateGameAsync(game);
+        var offers = new DrawOffersGateway(_postgres.CreateContext());
+        var first = new DrawOffer(game.Id, game.WhiteClientId!.Value, now);
+        await offers.CreateAsync(first);
+        await offers.ResolveAsync(first.Id, DrawOfferStatus.Rejected, now.AddSeconds(1));
+        var second = new DrawOffer(game.Id, game.BlackClientId.Value, now.AddMinutes(1));
+        await offers.CreateAsync(second);
+
+        // Act
+        var found = await NewGateway().GetGameByIdAsync(game.Id);
+
+        // Assert
+        Assert.NotNull(found!.LatestDrawOffer);
+        Assert.Equal(second.Id, found.LatestDrawOffer.Id);
+        Assert.Equal(DrawOfferStatus.Pending, found.LatestDrawOffer.Status);
+    }
+
+    [Fact]
+    public async Task GetGameByIdAsync_WhenGameHasNoDrawOffers_LatestDrawOfferIsNull()
+    {
+        // Arrange
+        var game = NewGame();
+        await NewGateway().CreateGameAsync(game);
+
+        // Act
+        var found = await NewGateway().GetGameByIdAsync(game.Id);
+
+        // Assert
+        Assert.Null(found!.LatestDrawOffer);
+    }
+
     // JoinGameByCodeAsync
 
     [Fact]

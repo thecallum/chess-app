@@ -25,6 +25,7 @@ export function resultText(result: string) {
     Repetition: "repetition",
     Timeout: "timeout",
     Resignation: "resignation",
+    DrawByAgreement: "agreement",
   };
   return labels[result] ?? result;
 }

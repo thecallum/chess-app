@@ -122,7 +122,8 @@ A popup shows who won or that it was a draw, and offers **rematch** or **leave**
 **Draw offers**
 - A draw button sends an offer. The opponent accepts or rejects. Accepting ends the game.
 - Only one offer can be pending at a time. A second one fails validation, and the frontend handles that gracefully.
-- No move can be made while an offer is pending, and the clock is not paused.
+- Moves are allowed while an offer is pending, and the clock keeps running. A move closes the offer: rejected if the opponent moved, withdrawn if the offerer did.
+- The offerer can withdraw. The offer shows in `GameState` as `drawOffer`, so a refresh or reconnect still sees it.
 
 **Rematch**
 - Both players must agree. A loading view shows the opponent's response (accepted, declined or waiting).
@@ -218,11 +219,14 @@ A rough map. Names and types are not final.
 
 | Field | Notes |
 |---|---|
-| id | int, primary key |
-| game_id | int |
+| id | guid, primary key |
+| game_id | guid, foreign key |
 | created_at | datetime |
-| created_by | client id |
+| resolved_at | datetime, null while pending |
+| offered_by_id | client id |
 | status | accepted, rejected, withdrawn or pending |
+
+A partial unique index on `game_id` where status is pending keeps it to one pending offer.
 
 **game_rematch_offer** has one row per game.
 

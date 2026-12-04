@@ -373,4 +373,184 @@ public class GameHubApiTests : ApiTestBase
         await white.Connection.DisposeAsync();
         await black.Connection.DisposeAsync();
     }
+
+    // A started game with both players connected, and the first state each was sent already read.
+    private async Task<(Guid GameId, HubClient White, HubClient Black)> StartConnectedGameAsync()
+    {
+        var (creator, creatorCookie) = await Factory.NewPlayerWithCookieAsync();
+        var (opponent, opponentCookie) = await Factory.NewPlayerWithCookieAsync();
+        var game = await CreateGameAsync(creator);
+        await JoinGameAsync(opponent, game.Code);
+
+        var white = await ConnectAsync(creatorCookie);
+        var black = await ConnectAsync(opponentCookie);
+        await white.Connection.InvokeAsync("ConnectToGame", game.GameId);
+        await black.Connection.InvokeAsync("ConnectToGame", game.GameId);
+        await NextStateAsync(white);
+        await NextStateAsync(black);
+
+        return (game.GameId, white, black);
+    }
+
+    [Fact]
+    public async Task OfferDraw_SendsBothPlayersTheOffer()
+    {
+        // Arrange
+        var (gameId, white, black) = await StartConnectedGameAsync();
+
+        // Act: white offers a draw.
+        await white.Connection.InvokeAsync("OfferDraw", gameId);
+
+        // Assert: both are told white has offered, and the game goes on.
+        var whiteState = await NextStateAsync(white);
+        var blackState = await NextStateAsync(black);
+        foreach (var state in new[] { whiteState, blackState })
+        {
+            Assert.Equal("in_progress", state.Status);
+            Assert.Equal("white", state.DrawOffer?.OfferedBy);
+            Assert.Equal("offered", state.DrawOffer?.Status);
+        }
+        await white.Connection.DisposeAsync();
+        await black.Connection.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task WithdrawDraw_AfterOffering_SendsBothPlayersTheWithdrawnOffer()
+    {
+        // Arrange: white has offered a draw.
+        var (gameId, white, black) = await StartConnectedGameAsync();
+        await white.Connection.InvokeAsync("OfferDraw", gameId);
+        await NextStateAsync(white);
+        await NextStateAsync(black);
+
+        // Act: white takes it back.
+        await white.Connection.InvokeAsync("WithdrawDraw", gameId);
+
+        // Assert
+        var whiteState = await NextStateAsync(white);
+        var blackState = await NextStateAsync(black);
+        foreach (var state in new[] { whiteState, blackState })
+        {
+            Assert.Equal("in_progress", state.Status);
+            Assert.Equal("white", state.DrawOffer?.OfferedBy);
+            Assert.Equal("withdrawn", state.DrawOffer?.Status);
+        }
+        await white.Connection.DisposeAsync();
+        await black.Connection.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task SendMove_WhenOffererMovesWithOfferPending_WithdrawsTheOffer()
+    {
+        // Arrange: white has offered a draw.
+        var (gameId, white, black) = await StartConnectedGameAsync();
+        await white.Connection.InvokeAsync("OfferDraw", gameId);
+        await NextStateAsync(white);
+        await NextStateAsync(black);
+
+        // Act: white moves instead of waiting for an answer.
+        await white.Connection.InvokeAsync("SendMove", gameId, 1, "{e2 - e4}");
+
+        // Assert: both get the new position, with the offer withdrawn.
+        var whiteState = await NextStateAsync(white);
+        var blackState = await NextStateAsync(black);
+        foreach (var state in new[] { whiteState, blackState })
+        {
+            Assert.Equal(2, state.CurrentMove);
+            Assert.Equal("white", state.DrawOffer?.OfferedBy);
+            Assert.Equal("withdrawn", state.DrawOffer?.Status);
+        }
+        await white.Connection.DisposeAsync();
+        await black.Connection.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task RejectDraw_WhenOpponentRejects_SendsBothPlayersTheRejectedOffer()
+    {
+        // Arrange: white has offered a draw.
+        var (gameId, white, black) = await StartConnectedGameAsync();
+        await white.Connection.InvokeAsync("OfferDraw", gameId);
+        await NextStateAsync(white);
+        await NextStateAsync(black);
+
+        // Act: black says no.
+        await black.Connection.InvokeAsync("RejectDraw", gameId);
+
+        // Assert: the game goes on, with the offer rejected.
+        var whiteState = await NextStateAsync(white);
+        var blackState = await NextStateAsync(black);
+        foreach (var state in new[] { whiteState, blackState })
+        {
+            Assert.Equal("in_progress", state.Status);
+            Assert.Equal("white", state.DrawOffer?.OfferedBy);
+            Assert.Equal("rejected", state.DrawOffer?.Status);
+        }
+        await white.Connection.DisposeAsync();
+        await black.Connection.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task SendMove_WhenOpponentMovesWithOfferPending_RejectsTheOffer()
+    {
+        // Arrange: white plays the first move, then offers a draw while it's black's turn.
+        var (gameId, white, black) = await StartConnectedGameAsync();
+        await white.Connection.InvokeAsync("SendMove", gameId, 1, "{e2 - e4}");
+        await NextStateAsync(white);
+        await NextStateAsync(black);
+        await white.Connection.InvokeAsync("OfferDraw", gameId);
+        await NextStateAsync(white);
+        await NextStateAsync(black);
+
+        // Act: black moves instead of answering.
+        await black.Connection.InvokeAsync("SendMove", gameId, 2, "{e7 - e5}");
+
+        // Assert: both get the new position, with the offer rejected.
+        var whiteState = await NextStateAsync(white);
+        var blackState = await NextStateAsync(black);
+        foreach (var state in new[] { whiteState, blackState })
+        {
+            Assert.Equal(3, state.CurrentMove);
+            Assert.Equal("white", state.DrawOffer?.OfferedBy);
+            Assert.Equal("rejected", state.DrawOffer?.Status);
+        }
+        await white.Connection.DisposeAsync();
+        await black.Connection.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task AcceptDraw_WhenOpponentAccepts_EndsTheGameInADraw()
+    {
+        // Arrange: white has offered a draw.
+        var (gameId, white, black) = await StartConnectedGameAsync();
+        await white.Connection.InvokeAsync("OfferDraw", gameId);
+        await NextStateAsync(white);
+        await NextStateAsync(black);
+
+        // Act: black accepts.
+        await black.Connection.InvokeAsync("AcceptDraw", gameId);
+
+        // Assert
+        // 1. Both are told the game ended in a draw by agreement, with no winner.
+        var whiteState = await NextStateAsync(white);
+        var blackState = await NextStateAsync(black);
+        foreach (var state in new[] { whiteState, blackState })
+        {
+            Assert.Equal("completed", state.Status);
+            Assert.Equal("DrawByAgreement", state.Result);
+            Assert.Null(state.Winner);
+            Assert.Null(state.DrawOffer);
+        }
+
+        // 2. The stored game and offer agree.
+        await using (var db = _postgres.CreateContext())
+        {
+            var stored = await db.Games.SingleAsync(g => g.Id == gameId);
+            Assert.Equal(GameStatus.Completed, stored.Status);
+            Assert.Equal(GameResult.DrawByAgreement, stored.Result);
+            var offer = await db.DrawOffers.SingleAsync(o => o.GameId == gameId);
+            Assert.Equal(DrawOfferStatus.Accepted, offer.Status);
+        }
+        await white.Connection.DisposeAsync();
+        await black.Connection.DisposeAsync();
+    }
 }

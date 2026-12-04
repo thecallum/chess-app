@@ -46,6 +46,7 @@ const gameState = (status: GameStatus): GameStateMessage => ({
   lastMoveAt: null,
   result: null,
   winner: null,
+  drawOffer: null,
 });
 
 function mockHandler({
@@ -67,8 +68,16 @@ function mockHandler({
     inCheck: false,
     canMove: true,
     canResign,
+    canOfferDraw: false,
+    canWithdrawDraw: false,
+    canRespondToDraw: false,
+    drawWasDeclined: false,
     play: vi.fn(),
     resign,
+    offerDraw: vi.fn(),
+    acceptDraw: vi.fn(),
+    rejectDraw: vi.fn(),
+    withdrawDraw: vi.fn(),
     confirmGameEnd: vi.fn(),
   });
 }

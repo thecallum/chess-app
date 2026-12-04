@@ -3,6 +3,11 @@ import type { Colour, GameStatus } from "~/lib/api";
 import type { MoveIntent } from "../components/chess-board";
 import { toLongNotation } from "./long-notation";
 
+export type DrawOffer = {
+  offeredBy: Colour;
+  status: "offered" | "rejected" | "withdrawn";
+};
+
 export type GameStateMessage = {
   gameId: string;
   status: GameStatus;
@@ -13,6 +18,7 @@ export type GameStateMessage = {
   lastMoveAt: string | null;
   result: string | null;
   winner: Colour | null;
+  drawOffer: DrawOffer | null;
 };
 
 export type ConnectionStatus =
@@ -24,6 +30,10 @@ export type GameConnection = {
   sendMove(currentMove: number, intent: MoveIntent): Promise<void>;
   confirmGameEnd(): Promise<void>;
   resign(): Promise<void>;
+  offerDraw(): Promise<void>;
+  acceptDraw(): Promise<void>;
+  rejectDraw(): Promise<void>;
+  withdrawDraw(): Promise<void>;
   onGameState(handler: (state: GameStateMessage) => void): void;
   onStatusChange(handler: (status: ConnectionStatus) => void): void;
 };
@@ -56,6 +66,10 @@ export function createGameConnection(gameId: string): GameConnection {
       );
     },
     resign: () => connection.invoke("Resign", gameId),
+    offerDraw: () => connection.invoke("OfferDraw", gameId),
+    acceptDraw: () => connection.invoke("AcceptDraw", gameId),
+    rejectDraw: () => connection.invoke("RejectDraw", gameId),
+    withdrawDraw: () => connection.invoke("WithdrawDraw", gameId),
     async confirmGameEnd() {
       await connection.invoke("ConfirmGameEnd", gameId);
     },

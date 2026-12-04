@@ -15,6 +15,7 @@ public class SendMoveUseCaseTests
     private const string AMove = "{e2 - e4}";
 
     private readonly Mock<IGamesGateway> _gateway = new();
+    private readonly Mock<IDrawOffersGateway> _drawOffersGateway = new();
     private readonly Mock<IChessEngine> _chessEngine = new();
     // TimeProvider's GetUtcNow is virtual, so Moq can fix the current time.
     private readonly Mock<TimeProvider> _timeProvider = new();
@@ -24,7 +25,7 @@ public class SendMoveUseCaseTests
     private readonly Guid _black = Guid.NewGuid();
 
     private SendMoveUseCase NewUseCase() =>
-        new(_gateway.Object, _chessEngine.Object, _timeProvider.Object, _gameNotifier.Object);
+        new(_gateway.Object, _drawOffersGateway.Object, _chessEngine.Object, _timeProvider.Object, _gameNotifier.Object);
 
     [Fact]
     public async Task Execute_WhenGameNotFound_ReturnsNotFoundError()
@@ -587,5 +588,78 @@ public class SendMoveUseCaseTests
         game.Verify(
             g => g.RecordMove(AMove, NewPosition, PieceColour.White, 0, Now.UtcDateTime),
             Times.Once);
+    }
+
+    // Draw offers
+
+    // White's valid first move, in a game with the given latest draw offer.
+    private Mock<Game> NewGameWhereWhiteCanMove(DrawOffer? offer)
+    {
+        var game = new Mock<Game>(_white, PieceColour.White, null);
+        game.Object.BlackClientId = _black;
+        game.Object.GameState = Position;
+        game.Object.LatestDrawOffer = offer;
+        game.Setup(g => g.IsParticipant(_white)).Returns(true);
+        game.Setup(g => g.IsRepeatOfLastMove(1, PieceColour.White, AMove)).Returns(false);
+        game.Setup(g => g.IsGameActive()).Returns(true);
+        game.Setup(g => g.IsPlayersTurn(PieceColour.White)).Returns(true);
+        _gateway.Setup(g => g.GetGameByIdAsync(game.Object.Id)).ReturnsAsync(game.Object);
+        _timeProvider.Setup(t => t.GetUtcNow()).Returns(Now);
+        game.Setup(g => g.CalculateTimeRemaining(PieceColour.White, Now.UtcDateTime)).Returns(TimeLeft);
+        _chessEngine.Setup(e => e.MakeMove(Position, AMove))
+            .Returns(new MakeMoveResult(true, NewPosition, null, null));
+        _gateway.Setup(g => g.SaveMoveAsync(game.Object, 1)).ReturnsAsync(true);
+        return game;
+    }
+
+    [Fact]
+    public async Task Execute_WhenValidMoveAndNoDrawOffer_DoesntResolveAnyOffer()
+    {
+        // Arrange
+        var game = NewGameWhereWhiteCanMove(offer: null);
+
+        // Act
+        await NewUseCase().ExecuteAsync(_white, game.Object.Id, 1, AMove);
+
+        // Assert
+        _drawOffersGateway.Verify(
+            g => g.ResolveAsync(It.IsAny<Guid>(), It.IsAny<DrawOfferStatus>(), It.IsAny<DateTime>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task Execute_WhenOfferersOwnMoveWithPendingOffer_WithdrawsTheOffer()
+    {
+        // Arrange
+        var offer = new DrawOffer(Guid.NewGuid(), _white, Now.UtcDateTime.AddSeconds(-30));
+        var game = NewGameWhereWhiteCanMove(offer);
+        _drawOffersGateway.Setup(g => g.ResolveAsync(offer.Id, DrawOfferStatus.Withdrawn, Now.UtcDateTime)).ReturnsAsync(true);
+
+        // Act
+        await NewUseCase().ExecuteAsync(_white, game.Object.Id, 1, AMove);
+
+        // Assert: the state that's sent shows the offer as withdrawn.
+        _drawOffersGateway.Verify(g => g.ResolveAsync(offer.Id, DrawOfferStatus.Withdrawn, Now.UtcDateTime), Times.Once);
+        Assert.Equal(DrawOfferStatus.Withdrawn, offer.Status);
+        Assert.Equal(Now.UtcDateTime, offer.ResolvedAt);
+        _gameNotifier.Verify(n => n.SendGameStateAsync(game.Object), Times.Once);
+    }
+
+    [Fact]
+    public async Task Execute_WhenOpponentMovesWithPendingOffer_RejectsTheOffer()
+    {
+        // Arrange
+        var offer = new DrawOffer(Guid.NewGuid(), _black, Now.UtcDateTime.AddSeconds(-30));
+        var game = NewGameWhereWhiteCanMove(offer);
+        _drawOffersGateway.Setup(g => g.ResolveAsync(offer.Id, DrawOfferStatus.Rejected, Now.UtcDateTime)).ReturnsAsync(true);
+
+        // Act
+        await NewUseCase().ExecuteAsync(_white, game.Object.Id, 1, AMove);
+
+        // Assert: the state that's sent shows the offer as rejected.
+        _drawOffersGateway.Verify(g => g.ResolveAsync(offer.Id, DrawOfferStatus.Rejected, Now.UtcDateTime), Times.Once);
+        Assert.Equal(DrawOfferStatus.Rejected, offer.Status);
+        Assert.Equal(Now.UtcDateTime, offer.ResolvedAt);
+        _gameNotifier.Verify(n => n.SendGameStateAsync(game.Object), Times.Once);
     }
 }

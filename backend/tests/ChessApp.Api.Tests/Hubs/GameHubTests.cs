@@ -17,6 +17,10 @@ public class GameHubTests
     private readonly Mock<ISendMoveUseCase> _sendMoveUseCase = new();
     private readonly Mock<IResignUseCase> _resignUseCase = new();
     private readonly Mock<IConfirmGameEndUseCase> _confirmGameEndUseCase = new();
+    private readonly Mock<IOfferDrawUseCase> _offerDrawUseCase = new();
+    private readonly Mock<IAcceptDrawUseCase> _acceptDrawUseCase = new();
+    private readonly Mock<IRejectDrawUseCase> _rejectDrawUseCase = new();
+    private readonly Mock<IWithdrawDrawUseCase> _withdrawDrawUseCase = new();
 
     // What SignalR normally gives a hub: the caller's connection and user, the
     // groups, and the clients to send to.
@@ -43,7 +47,11 @@ public class GameHubTests
             _connectToGameUseCase.Object,
             _sendMoveUseCase.Object,
             _confirmGameEndUseCase.Object,
-            _resignUseCase.Object)
+            _resignUseCase.Object,
+            _offerDrawUseCase.Object,
+            _acceptDrawUseCase.Object,
+            _rejectDrawUseCase.Object,
+            _withdrawDrawUseCase.Object)
         {
             Context = _context.Object,
             Groups = _groups.Object,
@@ -243,6 +251,158 @@ public class GameHubTests
 
         // Act
         var exception = await Assert.ThrowsAsync<HubException>(() => NewHub().Resign(gameId));
+
+        // Assert
+        Assert.Equal(expectedMessage, exception.Message);
+    }
+
+    // OfferDraw
+
+    [Fact]
+    public async Task OfferDraw_WhenSuccessful_CompletesWithoutAnError()
+    {
+        // Arrange
+        var game = new Game(_playerId, PieceColour.White);
+        _offerDrawUseCase.Setup(u => u.ExecuteAsync(_playerId, game.Id))
+            .ReturnsAsync(new OfferDrawResult(game, null));
+
+        // Act
+        var exception = await Record.ExceptionAsync(() => NewHub().OfferDraw(game.Id));
+
+        // Assert
+        Assert.Null(exception);
+        _offerDrawUseCase.Verify(u => u.ExecuteAsync(_playerId, game.Id), Times.Once);
+    }
+
+    [Theory]
+    [InlineData(OfferDrawError.NotFound, "not_found")]
+    [InlineData(OfferDrawError.AccessDenied, "access_denied")]
+    [InlineData(OfferDrawError.GameNotActive, "game_not_active")]
+    [InlineData(OfferDrawError.OfferAlreadyPending, "offer_already_pending")]
+    public async Task OfferDraw_WhenUseCaseReturnsAnError_ThrowsTheMatchingMessage(
+        OfferDrawError error, string expectedMessage)
+    {
+        // Arrange
+        var gameId = Guid.NewGuid();
+        _offerDrawUseCase.Setup(u => u.ExecuteAsync(_playerId, gameId))
+            .ReturnsAsync(new OfferDrawResult(null, error));
+
+        // Act
+        var exception = await Assert.ThrowsAsync<HubException>(() => NewHub().OfferDraw(gameId));
+
+        // Assert
+        Assert.Equal(expectedMessage, exception.Message);
+    }
+
+    // AcceptDraw
+
+    [Fact]
+    public async Task AcceptDraw_WhenSuccessful_CompletesWithoutAnError()
+    {
+        // Arrange
+        var game = new Game(_playerId, PieceColour.White);
+        _acceptDrawUseCase.Setup(u => u.ExecuteAsync(_playerId, game.Id))
+            .ReturnsAsync(new AcceptDrawResult(game, null));
+
+        // Act
+        var exception = await Record.ExceptionAsync(() => NewHub().AcceptDraw(game.Id));
+
+        // Assert
+        Assert.Null(exception);
+        _acceptDrawUseCase.Verify(u => u.ExecuteAsync(_playerId, game.Id), Times.Once);
+    }
+
+    [Theory]
+    [InlineData(AcceptDrawError.NotFound, "not_found")]
+    [InlineData(AcceptDrawError.AccessDenied, "access_denied")]
+    [InlineData(AcceptDrawError.GameNotActive, "game_not_active")]
+    [InlineData(AcceptDrawError.NoPendingOffer, "no_pending_offer")]
+    public async Task AcceptDraw_WhenUseCaseReturnsAnError_ThrowsTheMatchingMessage(
+        AcceptDrawError error, string expectedMessage)
+    {
+        // Arrange
+        var gameId = Guid.NewGuid();
+        _acceptDrawUseCase.Setup(u => u.ExecuteAsync(_playerId, gameId))
+            .ReturnsAsync(new AcceptDrawResult(null, error));
+
+        // Act
+        var exception = await Assert.ThrowsAsync<HubException>(() => NewHub().AcceptDraw(gameId));
+
+        // Assert
+        Assert.Equal(expectedMessage, exception.Message);
+    }
+
+    // RejectDraw
+
+    [Fact]
+    public async Task RejectDraw_WhenSuccessful_CompletesWithoutAnError()
+    {
+        // Arrange
+        var game = new Game(_playerId, PieceColour.White);
+        _rejectDrawUseCase.Setup(u => u.ExecuteAsync(_playerId, game.Id))
+            .ReturnsAsync(new RejectDrawResult(game, null));
+
+        // Act
+        var exception = await Record.ExceptionAsync(() => NewHub().RejectDraw(game.Id));
+
+        // Assert
+        Assert.Null(exception);
+        _rejectDrawUseCase.Verify(u => u.ExecuteAsync(_playerId, game.Id), Times.Once);
+    }
+
+    [Theory]
+    [InlineData(RejectDrawError.NotFound, "not_found")]
+    [InlineData(RejectDrawError.AccessDenied, "access_denied")]
+    [InlineData(RejectDrawError.GameNotActive, "game_not_active")]
+    [InlineData(RejectDrawError.NoPendingOffer, "no_pending_offer")]
+    public async Task RejectDraw_WhenUseCaseReturnsAnError_ThrowsTheMatchingMessage(
+        RejectDrawError error, string expectedMessage)
+    {
+        // Arrange
+        var gameId = Guid.NewGuid();
+        _rejectDrawUseCase.Setup(u => u.ExecuteAsync(_playerId, gameId))
+            .ReturnsAsync(new RejectDrawResult(null, error));
+
+        // Act
+        var exception = await Assert.ThrowsAsync<HubException>(() => NewHub().RejectDraw(gameId));
+
+        // Assert
+        Assert.Equal(expectedMessage, exception.Message);
+    }
+
+    // WithdrawDraw
+
+    [Fact]
+    public async Task WithdrawDraw_WhenSuccessful_CompletesWithoutAnError()
+    {
+        // Arrange
+        var game = new Game(_playerId, PieceColour.White);
+        _withdrawDrawUseCase.Setup(u => u.ExecuteAsync(_playerId, game.Id))
+            .ReturnsAsync(new WithdrawDrawResult(game, null));
+
+        // Act
+        var exception = await Record.ExceptionAsync(() => NewHub().WithdrawDraw(game.Id));
+
+        // Assert
+        Assert.Null(exception);
+        _withdrawDrawUseCase.Verify(u => u.ExecuteAsync(_playerId, game.Id), Times.Once);
+    }
+
+    [Theory]
+    [InlineData(WithdrawDrawError.NotFound, "not_found")]
+    [InlineData(WithdrawDrawError.AccessDenied, "access_denied")]
+    [InlineData(WithdrawDrawError.GameNotActive, "game_not_active")]
+    [InlineData(WithdrawDrawError.NoPendingOffer, "no_pending_offer")]
+    public async Task WithdrawDraw_WhenUseCaseReturnsAnError_ThrowsTheMatchingMessage(
+        WithdrawDrawError error, string expectedMessage)
+    {
+        // Arrange
+        var gameId = Guid.NewGuid();
+        _withdrawDrawUseCase.Setup(u => u.ExecuteAsync(_playerId, gameId))
+            .ReturnsAsync(new WithdrawDrawResult(null, error));
+
+        // Act
+        var exception = await Assert.ThrowsAsync<HubException>(() => NewHub().WithdrawDraw(gameId));
 
         // Assert
         Assert.Equal(expectedMessage, exception.Message);

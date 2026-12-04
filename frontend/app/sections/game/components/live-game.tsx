@@ -1,6 +1,7 @@
 import type { Game } from "~/lib/api";
 import { ChessBoard } from "./chess-board";
 import { ConnectionMenu } from "./connection-menu";
+import { DrawControls } from "./draw-controls";
 import { GameOverMenu } from "./game-over-menu";
 import { GameStatusBar } from "./game-status-bar";
 import { GameTimer } from "./game-timer";
@@ -20,9 +21,17 @@ export function LiveGame({ game }: { game: Game }) {
     inCheck,
     canMove,
     canResign,
+    canOfferDraw,
+    canWithdrawDraw,
+    canRespondToDraw,
+    drawWasDeclined,
     play,
     confirmGameEnd,
     resign,
+    offerDraw,
+    acceptDraw,
+    rejectDraw,
+    withdrawDraw,
   } = useLiveGame(game);
 
   return (
@@ -52,9 +61,19 @@ export function LiveGame({ game }: { game: Game }) {
           <div
             role="toolbar"
             aria-label="Game actions"
-            className="flex h-12 items-center"
+            className="flex min-h-12 flex-wrap items-center justify-between gap-2"
           >
             {canResign && <ResignButton onResign={resign} />}
+            <DrawControls
+              canOffer={canOfferDraw}
+              canWithdraw={canWithdrawDraw}
+              canRespond={canRespondToDraw}
+              wasDeclined={drawWasDeclined}
+              onOffer={offerDraw}
+              onWithdraw={withdrawDraw}
+              onAccept={acceptDraw}
+              onReject={rejectDraw}
+            />
           </div>
         </div>
         <div className="relative aspect-square w-full">

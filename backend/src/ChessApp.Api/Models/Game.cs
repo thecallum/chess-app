@@ -7,7 +7,7 @@ public enum PieceColour { White, Black }
 public enum GameStatus { WaitingForOpponent, WaitingForFirstMove, InProgress, Completed }
 
 // How a completed game ended.
-public enum GameResult { Checkmate, Stalemate, InsufficientMaterial, FiftyMoveRule, Repetition, Timeout, Resignation }
+public enum GameResult { Checkmate, Stalemate, InsufficientMaterial, FiftyMoveRule, Repetition, Timeout, Resignation, DrawByAgreement }
 
 // Not sealed, and its methods are virtual, so use-case tests can mock their answers
 // and check they were called.
@@ -55,6 +55,9 @@ public class Game
     public Guid? WinningPlayerId { get; set; }
 
     public string? GameInviteCode { get; set; }
+
+    // The most recent draw offer, if any. Filled in when the game is loaded from storage.
+    public DrawOffer? LatestDrawOffer { get; set; }
 
     // The position as a FEN string, from the chess engine.
     public string GameState { get; set; } = string.Empty;
@@ -167,6 +170,9 @@ public class Game
         var opponent = player == PieceColour.White ? PieceColour.Black : PieceColour.White;
         Complete(GameResult.Resignation, opponent, now);
     }
+
+    // Both players agreed to a draw.
+    public virtual void DrawByAgreement(DateTime now) => Complete(GameResult.DrawByAgreement, null, now);
 
     // The game is over. The winner is null for a draw.
     public virtual void Complete(GameResult result, PieceColour? winner, DateTime now)

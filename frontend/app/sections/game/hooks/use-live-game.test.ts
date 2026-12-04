@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Game, GameStatus } from "~/lib/api";
 import type {
   ConnectionStatus,
+  DrawOffer,
   GameStateMessage,
 } from "../lib/game-connection";
 import { useLiveGame } from "./use-live-game";
@@ -34,6 +35,7 @@ const gameState = (
   lastMoveAt: null,
   result: null,
   winner: null,
+  drawOffer: null,
   ...overrides,
 });
 
@@ -42,20 +44,29 @@ function mockSession({
   connectionStatus = "connected",
   move = vi.fn(),
   resign = vi.fn(),
+  offerDraw = vi.fn(),
+  acceptDraw = vi.fn(),
+  rejectDraw = vi.fn(),
+  withdrawDraw = vi.fn(),
 }: {
   state?: GameStateMessage;
   connectionStatus?: ConnectionStatus;
   move?: (...args: unknown[]) => Promise<MoveResult>;
   resign?: () => Promise<MoveResult>;
+  offerDraw?: () => Promise<MoveResult>;
+  acceptDraw?: () => Promise<MoveResult>;
+  rejectDraw?: () => Promise<MoveResult>;
+  withdrawDraw?: () => Promise<MoveResult>;
 }) {
   vi.mocked(useGameSession).mockReturnValue({
-   
     state,
-   
     connectionStatus,
-   
     move,
     resign,
+    offerDraw,
+    acceptDraw,
+    rejectDraw,
+    withdrawDraw,
     confirmGameEnd: vi.fn(),
   });
 }
@@ -130,6 +141,117 @@ describe("useLiveGame", () => {
 
     // Assert
     expect(result.current.resign).toBe(resign);
+  });
+
+  it.each(["offerDraw", "acceptDraw", "rejectDraw", "withdrawDraw"] as const)(
+    "passes the session's %s through",
+    (method) => {
+      // Arrange
+      const action = vi.fn();
+      mockSession({ state: gameState(), [method]: action });
+
+      // Act
+      const { result } = renderHook(() => useLiveGame(game));
+
+      // Assert
+      expect(result.current[method]).toBe(action);
+    },
+  );
+
+  describe("draw flags", () => {
+    type Flags = {
+      canOfferDraw: boolean;
+      canWithdrawDraw: boolean;
+      canRespondToDraw: boolean;
+      drawWasDeclined: boolean;
+    };
+    const none: Flags = {
+      canOfferDraw: false,
+      canWithdrawDraw: false,
+      canRespondToDraw: false,
+      drawWasDeclined: false,
+    };
+
+    // Expected flags while the game is in progress. Our colour is white.
+    const offers: [string, DrawOffer | null, Flags][] = [
+      ["there is no offer", null, { ...none, canOfferDraw: true }],
+      [
+        "we have offered",
+        { offeredBy: "white", status: "offered" },
+        { ...none, canWithdrawDraw: true },
+      ],
+      [
+        "the opponent has offered",
+        { offeredBy: "black", status: "offered" },
+        { ...none, canRespondToDraw: true },
+      ],
+      [
+        "the opponent rejected our offer",
+        { offeredBy: "white", status: "rejected" },
+        { ...none, canOfferDraw: true, drawWasDeclined: true },
+      ],
+      [
+        "we rejected the opponent's offer",
+        { offeredBy: "black", status: "rejected" },
+        { ...none, canOfferDraw: true },
+      ],
+      [
+        "we withdrew our offer",
+        { offeredBy: "white", status: "withdrawn" },
+        { ...none, canOfferDraw: true },
+      ],
+      [
+        "the opponent withdrew their offer",
+        { offeredBy: "black", status: "withdrawn" },
+        { ...none, canOfferDraw: true },
+      ],
+    ];
+
+    const cases = offers.flatMap(([label, drawOffer, inProgressFlags]) => [
+      {
+        label,
+        drawOffer,
+        status: "in_progress" as GameStatus,
+        expected: inProgressFlags,
+      },
+      { label, drawOffer, status: "waiting" as GameStatus, expected: none },
+      { label, drawOffer, status: "completed" as GameStatus, expected: none },
+    ]);
+
+    it.each(cases)(
+      "when $label and the game is $status",
+      ({ drawOffer, status, expected }) => {
+        // Arrange
+        mockSession({ state: gameState({ status, drawOffer }) });
+
+        // Act
+        const { result } = renderHook(() => useLiveGame(game));
+
+        // Assert
+        expect({
+          canOfferDraw: result.current.canOfferDraw,
+          canWithdrawDraw: result.current.canWithdrawDraw,
+          canRespondToDraw: result.current.canRespondToDraw,
+          drawWasDeclined: result.current.drawWasDeclined,
+        }).toEqual(expected);
+      },
+    );
+
+    it("has no draw flags before the game state has arrived", () => {
+      // Arrange
+      mockSession({});
+
+      // Act
+      const { result } = renderHook(() => useLiveGame(game));
+
+      // Assert
+      expect({
+        canOfferDraw: result.current.canOfferDraw,
+        canWithdrawDraw: result.current.canWithdrawDraw,
+        canRespondToDraw: result.current.canRespondToDraw,
+        drawWasDeclined: result.current.drawWasDeclined,
+      }).toEqual(none);
+    });
   });
 
   it("ignores a move before the game state has arrived", () => {
