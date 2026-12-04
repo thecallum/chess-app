@@ -43,6 +43,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      packages: read
     steps:
       - uses: actions/checkout@v4
 
@@ -53,6 +54,12 @@ jobs:
           chmod 600 ~/.ssh/deploy_key
           ssh-keyscan -H "${{ secrets.DROPLET_HOST }}" >> ~/.ssh/known_hosts
 
+      - name: Prepare server
+        run: |
+          ssh -i ~/.ssh/deploy_key "${{ secrets.DROPLET_USER }}@${{ secrets.DROPLET_HOST }}" \
+            "mkdir -p /opt/chess \
+            && (command -v docker >/dev/null || curl -fsSL https://get.docker.com | sh)"
+
       - name: Copy compose file and Caddyfile
         run: |
           scp -i ~/.ssh/deploy_key deploy/docker-compose.prod.yml deploy/Caddyfile \
@@ -60,6 +67,8 @@ jobs:
 
       - name: Pull and restart
         run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | ssh -i ~/.ssh/deploy_key "${{ secrets.DROPLET_USER }}@${{ secrets.DROPLET_HOST }}" \
+            "docker login ghcr.io -u ${{ github.actor }} --password-stdin"
           ssh -i ~/.ssh/deploy_key "${{ secrets.DROPLET_USER }}@${{ secrets.DROPLET_HOST }}" \
             "cd /opt/chess \
             && export IMAGE_TAG=${{ github.sha }} \
