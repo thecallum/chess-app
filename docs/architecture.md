@@ -36,7 +36,7 @@ Ranking not yet confirmed. Current list:
 - **Invite code:** 6 characters from an unambiguous alphabet (no 0/O/1/I/L), case-insensitive, valid for 24 hours. Games are stored in Postgres through EF Core (Npgsql) behind `IGamesGateway`, and migrations are applied at startup. Gateway tests run against a throwaway Postgres via Testcontainers, so they need Docker running.
 
 ## Key flows
-- **Create and join:** session cookie issued by a separate request, then HTTP create returns a code, the opponent joins by code over HTTP, both join the game channel over the socket and receive the current state.
+- **Create and join:** session cookie issued by a separate request, then HTTP create returns a code, the opponent joins by code over HTTP (or by opening the invite link `/play/join/:code`, a client-only route whose `clientLoader` joins and redirects to the game), both join the game channel over the socket and receive the current state.
 - **Move:** the client sends the move and its move number. In one transaction the server checks turn, move number, game state and clock, validates the move, writes the move and the game, then notifies the opponent.
 - **Rejection:** any rejection makes the client resync from the server.
 - **Timeout:** the scheduler finds in-progress games where last move time plus time left is in the past, ends them and notifies players.

@@ -18,6 +18,8 @@ export default tseslint.config(
       ...react.configs.recommended.rules,
       ...react.configs["jsx-runtime"].rules,
       ...reactHooks.configs.recommended.rules,
+      // Apostrophes are fine in text. Still flag > } and ".
+      "react/no-unescaped-entities": ["error", { forbid: [">", "}", '"'] }],
     },
   },
   prettier,

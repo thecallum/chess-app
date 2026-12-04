@@ -22,3 +22,29 @@ test("a friend can join a game with its invite code", async ({
 
   await guestContext.close();
 });
+
+test("a friend can join a game by opening the invite link", async ({
+  browser,
+}) => {
+  // The host creates a game and copies the invite link.
+  const hostContext = await browser.newContext({
+    permissions: ["clipboard-read", "clipboard-write"],
+  });
+  const host = await hostContext.newPage();
+  await host.goto("/play/setup/play-with-friends");
+  await host.getByRole("button", { name: "Create game" }).click();
+  await expect(host).toHaveURL(/\/play\/games\/.+/);
+  await host.getByRole("button", { name: "Copy invite link" }).click();
+  const link = await host.evaluate(() => navigator.clipboard.readText());
+
+  // The guest is a separate browser context, so it gets its own session.
+  const guestContext = await browser.newContext();
+  const guest = await guestContext.newPage();
+  await guest.goto(link);
+
+  await expect(guest).toHaveURL(/\/play\/games\/.+/);
+  await expect(guest.getByText(/you are playing (white|black)/i)).toBeVisible();
+
+  await hostContext.close();
+  await guestContext.close();
+});

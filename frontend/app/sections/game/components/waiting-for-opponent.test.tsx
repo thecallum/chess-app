@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Game } from "~/lib/api";
 import { WaitingForOpponent } from "./waiting-for-opponent";
@@ -41,5 +42,46 @@ describe("WaitingForOpponent", () => {
 
     // Assert
     expect(screen.getByLabelText(/invite code/i)).toHaveValue(game.code);
+  });
+
+  it("copies the invite link when the link button is clicked", async () => {
+    // Arrange
+    const user = userEvent.setup();
+    render(<WaitingForOpponent game={game} />);
+
+    // Act
+    await user.click(screen.getByRole("button", { name: /copy invite link/i }));
+
+    // Assert
+    const copied = await navigator.clipboard.readText();
+    expect(copied).toBe(`${window.location.origin}/play/join/${game.code}`);
+  });
+
+  it("copies just the code when the code button is clicked", async () => {
+    // Arrange
+    const user = userEvent.setup();
+    render(<WaitingForOpponent game={game} />);
+
+    // Act
+    await user.click(screen.getByRole("button", { name: /copy code/i }));
+
+    // Assert
+    const copied = await navigator.clipboard.readText();
+    expect(copied).toBe(game.code);
+  });
+
+  it("shows Copied on the link button after copying the link", async () => {
+    // Arrange
+    const user = userEvent.setup();
+    render(<WaitingForOpponent game={game} />);
+
+    // Act
+    await user.click(screen.getByRole("button", { name: /copy invite link/i }));
+
+    // Assert
+    expect(screen.getByRole("button", { name: "Copied" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /copy code/i }),
+    ).toBeInTheDocument();
   });
 });
