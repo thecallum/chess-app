@@ -8,7 +8,7 @@ COMPOSE_DEV = $(COMPOSE) -f docker-compose.dev.yml
 help: ## List commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
 
-dev: ## Run the API in Docker with hot reload (http://localhost:5080)
+dev: ## Run the API in Docker, no hot reload (http://localhost:5080)
 	$(COMPOSE_DEV) up api
 
 dev-detached: ## Same as dev, in the background
