@@ -9,6 +9,8 @@ import {
 
 export type MoveResult = { ok: true } | { ok: false; error: string };
 
+export type GameSession = ReturnType<typeof useGameSession>;
+
 export function useGameSession(gameId: string) {
   const [state, setState] = useState<GameStateMessage>();
   const [connectionStatus, setConnectionStatus] =

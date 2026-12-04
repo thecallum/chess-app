@@ -1,3 +1,5 @@
+import type { GameStateMessage } from "~/sections/game/lib/game-connection";
+
 export type Colour = "white" | "black";
 export type ColourChoice = Colour | "random";
 export type GameStatus = "waiting" | "in_progress" | "completed";
@@ -7,6 +9,8 @@ export type Game = {
   code: string;
   colour: Colour;
   status: GameStatus;
+  // The live state at load time. The game hub sends newer ones after.
+  state: GameStateMessage;
 };
 
 export class ApiError extends Error {

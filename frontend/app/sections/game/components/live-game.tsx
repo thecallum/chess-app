@@ -2,15 +2,23 @@ import type { Game } from "~/lib/api";
 import { ChessBoard } from "./chess-board";
 import { ConnectionMenu } from "./connection-menu";
 import { DrawControls } from "./draw-controls";
+import { GameGrid } from "./game-grid";
 import { GameOverMenu } from "./game-over-menu";
 import { GameStatusBar } from "./game-status-bar";
 import { GameTimer } from "./game-timer";
 import { ResignButton } from "./resign-button";
 import { WaitingForOpponent } from "./waiting-for-opponent";
+import type { GameSession } from "../hooks/use-game-session";
 import { useLiveGame } from "../hooks/use-live-game";
 
 // The game being played, driven by useLiveGame.
-export function LiveGame({ game }: { game: Game }) {
+export function LiveGame({
+  game,
+  session,
+}: {
+  game: Game;
+  session: GameSession;
+}) {
   const { colour } = game;
 
   const {
@@ -32,18 +40,16 @@ export function LiveGame({ game }: { game: Game }) {
     acceptDraw,
     rejectDraw,
     withdrawDraw,
-  } = useLiveGame(game);
+  } = useLiveGame(game, session);
 
   return (
     <>
-      {/* The status from the page load until the hub sends its own, so the
-          invite panel shows straight away and goes when the opponent joins. */}
-      {(optimisticState?.status ?? game.status) === "waiting" && (
+      {optimisticState.status === "waiting" && (
         <WaitingForOpponent game={game} />
       )}
-      <div className="mx-auto grid w-full max-w-[calc(100dvh-18rem)] grid-rows-[5rem_auto_auto] gap-2 sm:max-w-[calc(100dvh-19.5rem)]">
+      <GameGrid>
         {/* While waiting, the invite panel above is the page heading. */}
-        {optimisticState && optimisticState.status !== "waiting" ? (
+        {optimisticState.status !== "waiting" ? (
           <GameStatusBar
             status={optimisticState.status}
             turn={turn}
@@ -77,22 +83,17 @@ export function LiveGame({ game }: { game: Game }) {
           </div>
         </div>
         <div className="relative aspect-square w-full">
-          {optimisticState ? (
-            <ChessBoard
-              title={`You are playing ${colour}`}
-              gameState={optimisticState.gameState}
-              orientation={colour}
-              boardIsActiveForPlayer={canMove}
-              onMove={play}
-            />
-          ) : (
-            // Keeps the board's space while the position loads.
-            <div className="size-full rounded-xl bg-muted" />
-          )}
+          <ChessBoard
+            title={`You are playing ${colour}`}
+            gameState={optimisticState.gameState}
+            orientation={colour}
+            boardIsActiveForPlayer={canMove}
+            onMove={play}
+          />
         </div>
-      </div>
+      </GameGrid>
       {/* Fixed over the whole page, so it doesn't need to sit inside the board. */}
-      {optimisticState?.status === "completed" && (
+      {optimisticState.status === "completed" && (
         <GameOverMenu
           result={optimisticState.result}
           winner={optimisticState.winner}
