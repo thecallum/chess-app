@@ -69,6 +69,7 @@ const gameState = (
   lastMoveAt: null,
   result: null,
   winner: null,
+  drawOffer: null,
   ...overrides,
 });
 
@@ -224,6 +225,38 @@ describe("createGameConnection", () => {
     });
   });
 
+  describe.each<
+    ["offerDraw" | "acceptDraw" | "rejectDraw" | "withdrawDraw", string]
+  >([
+    ["offerDraw", "OfferDraw"],
+    ["acceptDraw", "AcceptDraw"],
+    ["rejectDraw", "RejectDraw"],
+    ["withdrawDraw", "WithdrawDraw"],
+  ])("%s", (method, hubMethod) => {
+    it(`invokes ${hubMethod} for this game`, async () => {
+      // Arrange
+      const { hub, connection } = setup();
+
+      // Act
+      await connection[method]();
+
+      // Assert
+      expect(hub.invoke).toHaveBeenCalledWith(hubMethod, "g1");
+    });
+
+    it("rejects when the hub rejects the request", async () => {
+      // Arrange
+      const { hub, connection } = setup();
+      hub.invoke.mockRejectedValue(new Error("no_pending_offer"));
+
+      // Act
+      const sent = connection[method]();
+
+      // Assert
+      await expect(sent).rejects.toThrow("no_pending_offer");
+    });
+  });
+
   describe("onGameState", () => {
     it("passes on states for this game", () => {
       // Arrange
@@ -237,6 +270,26 @@ describe("createGameConnection", () => {
 
       // Assert
       expect(handler).toHaveBeenCalledWith(state);
+    });
+
+    it("passes on the draw offer in the state", () => {
+      // Arrange
+      const { emit, connection } = setup();
+      const handler = vi.fn();
+      connection.onGameState(handler);
+      const state = gameState({
+        drawOffer: { offeredBy: "white", status: "offered" },
+      });
+
+      // Act
+      emit("GameState", state);
+
+      // Assert
+      expect(handler).toHaveBeenCalledWith(
+        expect.objectContaining({
+          drawOffer: { offeredBy: "white", status: "offered" },
+        }),
+      );
     });
 
     it("ignores states for other games", () => {

@@ -37,6 +37,7 @@ export const gameState = (
   lastMoveAt: null,
   result: null,
   winner: null,
+  drawOffer: null,
   ...overrides,
 });
 
@@ -94,6 +95,10 @@ export function createFakeServer() {
     ),
     confirmGameEnd: vi.fn(() => Promise.resolve()),
     resign: vi.fn(() => Promise.resolve()),
+    offerDraw: vi.fn(() => Promise.resolve()),
+    acceptDraw: vi.fn(() => Promise.resolve()),
+    rejectDraw: vi.fn(() => Promise.resolve()),
+    withdrawDraw: vi.fn(() => Promise.resolve()),
     onGameState: vi.fn((handler) => (sendState = handler)),
     onStatusChange: vi.fn((handler) => (sendStatus = handler)),
   };

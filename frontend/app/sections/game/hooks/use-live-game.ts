@@ -11,9 +11,17 @@ const applyMove = (gameState: string, intent: MoveIntent) => {
 };
 
 export function useLiveGame(game: Game) {
-  const { state, connectionStatus, move, resign, confirmGameEnd } = useGameSession(
-    game.gameId,
-  );
+  const {
+    state,
+    connectionStatus,
+    move,
+    resign,
+    offerDraw,
+    acceptDraw,
+    rejectDraw,
+    withdrawDraw,
+    confirmGameEnd,
+  } = useGameSession(game.gameId);
 
   const [optimisticState, showMove] = useOptimistic(
     state,
@@ -24,6 +32,11 @@ export function useLiveGame(game: Game) {
   const turn: Colour = position.turn() === "w" ? "white" : "black";
   const canMove =
     turn === game.colour && optimisticState?.status === "in_progress";
+
+  const isInProgress = optimisticState?.status === "in_progress";
+  const drawOffer = optimisticState?.drawOffer;
+  const offerPending = drawOffer?.status === "offered";
+  const offeredByMe = offerPending && drawOffer.offeredBy === game.colour;
 
   function play(intent: MoveIntent) {
     if (!state) return;
@@ -43,9 +56,20 @@ export function useLiveGame(game: Game) {
     turn,
     inCheck: position.inCheck(),
     canMove,
-    canResign: optimisticState?.status === "in_progress",
+    canResign: isInProgress,
+    canOfferDraw: isInProgress && !offerPending,
+    canWithdrawDraw: isInProgress && offeredByMe,
+    canRespondToDraw: isInProgress && offerPending && !offeredByMe,
+    drawWasDeclined:
+      isInProgress &&
+      drawOffer?.status === "rejected" &&
+      drawOffer.offeredBy === game.colour,
     play,
     resign,
+    offerDraw,
+    acceptDraw,
+    rejectDraw,
+    withdrawDraw,
     confirmGameEnd,
   };
 }

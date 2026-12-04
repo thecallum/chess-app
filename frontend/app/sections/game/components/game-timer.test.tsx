@@ -16,6 +16,7 @@ const state: GameStateMessage = {
   lastMoveAt: null,
   result: null,
   winner: null,
+  drawOffer: null,
 };
 
 function mockTimer(whiteRunning: boolean) {

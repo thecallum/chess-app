@@ -18,6 +18,7 @@ const gameState = (
   lastMoveAt: LAST_MOVE_AT,
   result: null,
   winner: null,
+  drawOffer: null,
   ...overrides,
 });
 
