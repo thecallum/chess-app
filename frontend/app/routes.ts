@@ -19,7 +19,4 @@ export default [
     route("play/join/:code", "routes/play.join.tsx"),
   ]),
   route("play/games/:gameId", "routes/play.game.tsx"),
-  // The same page at a fixed URL, only so the build can pre-render its loading state.
-  // public/_redirects serves that file for every /play/games/:gameId.
-  route("play/game-shell", "routes/play.game.tsx", { id: "play.game-shell" }),
 ] satisfies RouteConfig;

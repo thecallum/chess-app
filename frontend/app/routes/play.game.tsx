@@ -1,6 +1,6 @@
 import { GameLoader } from "~/sections/game/game-loader";
 
-// Client-only route: not in the prerender list.
+// Its loading state is pre-rendered at /play/games/shell and served for every game URL.
 export function meta() {
   return [{ title: "Game | Chess" }];
 }

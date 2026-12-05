@@ -7,6 +7,8 @@ export default {
   // hydrated. /play/join/:code is client-only and gets the SPA fallback shell, through the
   // rules in public/_redirects. Keep those rules narrow: Cloudflare checks _redirects before
   // looking for files, so a broad one would hide the pre-rendered pages.
-  // /play/games/:gameId is served the pre-rendered /play/game-shell by the same file.
-  prerender: true,
+  // The game route has an id, so it is rendered once with a placeholder id. public/_redirects
+  // serves that file for every /play/games/:gameId. It is the same route the browser matches,
+  // so the page hydrates cleanly.
+  prerender: ({ getStaticPaths }) => [...getStaticPaths(), "/play/games/shell"],
 } satisfies Config;
