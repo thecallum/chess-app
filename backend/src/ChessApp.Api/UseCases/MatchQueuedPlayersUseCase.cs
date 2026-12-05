@@ -36,7 +36,7 @@ public sealed class MatchQueuedPlayersUseCase : IMatchQueuedPlayersUseCase
             // A short batch is the odd player out, and it's always the last. They stay waiting.
             if (pair.Length != 2) break;
 
-            
+
             // An unexpected error on one pair shouldn't stop the rest of the queue being matched.
             try
             {
