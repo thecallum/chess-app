@@ -1,7 +1,7 @@
 import { LoaderCircle } from "lucide-react";
+import type { Game } from "~/lib/api";
 import { ChessBoard } from "./chess-board";
 import { ConnectionMenu } from "./connection-menu";
-import { GameNotFound } from "./game-not-found";
 import { DrawControls } from "./draw-controls";
 import { GameOverMenu } from "./game-over-menu";
 import { GameStatusBar } from "./game-status-bar";
@@ -9,21 +9,18 @@ import { GameTimer } from "./game-timer";
 import { ResignButton } from "./resign-button";
 import { WaitingForOpponent } from "./waiting-for-opponent";
 import type { GameSession } from "../hooks/use-game-session";
-import { useGameQuery } from "../hooks/use-game-query";
 import { useLiveGame } from "../hooks/use-live-game";
 
 const emptyBoard = "8/8/8/8/8/8/8/8 w - - 0 1";
 
-// Loads the game named in the URL and shows it, driven by useLiveGame.
+// The game being played, driven by useLiveGame. The game is undefined while it loads.
 export function LiveGame({
-  gameId,
+  game,
   session,
 }: {
-  gameId: string | undefined;
+  game: Game | undefined;
   session: GameSession;
 }) {
-  const { data: game, isError } = useGameQuery(gameId);
-
   const {
     state,
     optimisticState,
@@ -44,8 +41,6 @@ export function LiveGame({
     rejectDraw,
     withdrawDraw,
   } = useLiveGame(game, session);
-
-  if (isError) return <GameNotFound />;
 
   // Not known until the game loads. Until then the board shows from white's side.
   const colour = game?.colour ?? "white";
