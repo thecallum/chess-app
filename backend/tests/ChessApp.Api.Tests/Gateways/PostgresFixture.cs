@@ -27,7 +27,7 @@ public sealed class PostgresFixture : IAsyncLifetime
     public async Task ResetAsync()
     {
         await using var db = CreateContext();
-        await db.Database.ExecuteSqlRawAsync("""TRUNCATE TABLE "Games" CASCADE;""");
+        await db.Database.ExecuteSqlRawAsync("""TRUNCATE TABLE "Games", "QueueEntries" CASCADE;""");
     }
 
     public async Task DisposeAsync() => await _container.DisposeAsync();

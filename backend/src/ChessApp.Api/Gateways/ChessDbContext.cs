@@ -11,6 +11,7 @@ public sealed class ChessDbContext : DbContext
 
     public DbSet<Game> Games => Set<Game>();
     public DbSet<DrawOffer> DrawOffers => Set<DrawOffer>();
+    public DbSet<QueueEntry> QueueEntries => Set<QueueEntry>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -31,6 +32,15 @@ public sealed class ChessDbContext : DbContext
             game.Property(g => g.BlackTimeRemainingMs);
 
             game.Ignore(g => g.LatestDrawOffer);
+        });
+
+        modelBuilder.Entity<QueueEntry>(entry =>
+        {
+            entry.HasKey(e => e.Id);
+            entry.Property(e => e.Id).ValueGeneratedOnAdd();
+
+            // One row per player. This is what makes queueing twice detectable.
+            entry.HasIndex(e => e.PlayerId).IsUnique();
         });
 
         modelBuilder.Entity<DrawOffer>(offer =>

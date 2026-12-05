@@ -119,6 +119,25 @@ namespace ChessApp.Api.Gateways.Migrations
                     b.ToTable("Games");
                 });
 
+            modelBuilder.Entity("ChessApp.Api.Models.QueueEntry", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<Guid>("PlayerId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PlayerId")
+                        .IsUnique();
+
+                    b.ToTable("QueueEntries");
+                });
+
             modelBuilder.Entity("ChessApp.Api.Models.DrawOffer", b =>
                 {
                     b.HasOne("ChessApp.Api.Models.Game", null)
