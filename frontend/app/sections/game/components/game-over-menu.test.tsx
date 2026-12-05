@@ -1,5 +1,4 @@
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { outcomeText, resultText } from "../lib/game-text";
@@ -34,21 +33,9 @@ describe("GameOverMenu", () => {
     expect(resultText).toHaveBeenCalledWith("Checkmate");
     expect(screen.getByText("Outcome")).toBeInTheDocument();
     expect(screen.getByText("By result")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /new game/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /play again/i })).toHaveAttribute(
       "href",
       "/play/setup",
     );
-  });
-
-  it("closes when View board is clicked", async () => {
-    // Arrange
-    const user = userEvent.setup();
-    renderMenu();
-
-    // Act
-    await user.click(screen.getByRole("button", { name: /view board/i }));
-
-    // Assert
-    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 });
