@@ -42,6 +42,8 @@ export function useLiveGame(game: Game, session: GameSession) {
   const offeredByMe = offerPending && drawOffer.offeredBy === game.colour;
 
   function play(intent: MoveIntent) {
+    if (!state) return;
+
     // Wraps within an optimistic transition
     // so move shows before server replies
     startTransition(async () => {

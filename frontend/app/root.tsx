@@ -9,6 +9,7 @@ import {
   ScrollRestoration,
 } from "react-router";
 
+import geist from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
 import instrumentSerif from "@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2?url";
 import instrumentSerifItalic from "@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2?url";
 import jetbrainsMono from "@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url";
@@ -20,7 +21,7 @@ import "./app.css";
 // Preload the fonts used above the fold, so they download with the CSS and the
 // page doesn't flash a fallback font first. Only the latin subsets are listed.
 export const links: Route.LinksFunction = () =>
-  [instrumentSerif, instrumentSerifItalic, jetbrainsMono, manrope].map(
+  [geist, instrumentSerif, instrumentSerifItalic, jetbrainsMono, manrope].map(
     (href) => ({
       rel: "preload",
       href,

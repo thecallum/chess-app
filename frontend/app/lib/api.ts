@@ -9,8 +9,9 @@ export type Game = {
   code: string;
   colour: Colour;
   status: GameStatus;
-  // The live state at load time. The game hub sends newer ones after.
-  state: GameStateMessage;
+  // The live state at load time, so the board can show before the hub connects. The game
+  // hub sends newer ones after. Missing from an API that predates it.
+  state?: GameStateMessage;
 };
 
 export class ApiError extends Error {

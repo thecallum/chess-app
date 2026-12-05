@@ -1,1 +1,2 @@
-/play/* /__spa-fallback 200
+/play/games/:gameId /play/game-shell/ 200
+/play/join/:code /__spa-fallback 200

@@ -14,12 +14,12 @@ export function GameTimer({
 }) {
   const timer = useTimer(state, onTimeUp);
 
-  // Before GameState arrives, empty bars of the same height keep the layout still.
+  // Before the game loads, the clocks show with no time, so the layout is already in place.
   if (!state) {
     return (
       <div className="grid grid-cols-2 gap-2">
-        <div className="h-12" />
-        <div className="h-12" />
+        <PlayerClock label="White" running={false} />
+        <PlayerClock label="Black" running={false} />
       </div>
     );
   }
@@ -48,7 +48,7 @@ function PlayerClock({
   running,
 }: {
   label: string;
-  ms: number;
+  ms?: number;
   running: boolean;
 }) {
   return (
@@ -57,7 +57,7 @@ function PlayerClock({
     >
       <p className="text-sm font-semibold">{label}</p>
       <p className="font-mono text-2xl tabular-nums" aria-live="off">
-        {formatTime(ms)}
+        {ms === undefined ? "-:--" : formatTime(ms)}
       </p>
     </div>
   );
