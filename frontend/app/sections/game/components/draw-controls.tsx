@@ -29,7 +29,7 @@ export function DrawControls({
   // The offer was closed (withdrawn, or a move rejected it), so the dialog goes too.
   if (!canRespond && viewing) setViewing(false);
 
-  const gameIsOver = !canOffer && !canWithdraw && !canRespond
+  const gameIsOver = !canOffer && !canWithdraw && !canRespond;
   if (gameIsOver) return null;
 
   let text = "No draw offers";

@@ -37,11 +37,14 @@ builder.Services.AddDbContext<ChessDbContext>((services, options) =>
         ?? throw new InvalidOperationException("Missing connection string ConnectionStrings:Default.")));
 builder.Services.AddScoped<IGamesGateway, GamesGateway>();
 builder.Services.AddScoped<IDrawOffersGateway, DrawOffersGateway>();
+builder.Services.AddScoped<IQueueGateway, QueueGateway>();
 // Scoped: the board holds one position, so each request gets its own.
 builder.Services.AddScoped<IChessBoard, ChessBoardWrapper>();
 builder.Services.AddScoped<IChessEngine, ChessEngine>();
 builder.Services.AddSingleton<IGameNotifier, GameNotifier>();
+builder.Services.AddSingleton<IQueueNotifier, QueueNotifier>();
 builder.Services.AddHostedService<DatabaseMigrator>();
+builder.Services.AddHostedService<QueueStartupCleaner>();
 builder.Services.AddScoped<ICreateGameUseCase, CreateGameUseCase>();
 builder.Services.AddScoped<IJoinGameUseCase, JoinGameUseCase>();
 builder.Services.AddScoped<IGetGameUseCase, GetGameUseCase>();
@@ -51,6 +54,11 @@ builder.Services.AddScoped<IConfirmGameEndUseCase, ConfirmGameEndUseCase>();
 builder.Services.AddScoped<IEndTimedOutGamesUseCase, EndTimedOutGamesUseCase>();
 builder.Services.AddScheduler();
 builder.Services.AddTransient<EndTimedOutGamesJob>();
+builder.Services.AddTransient<MatchQueuedPlayersJob>();
+builder.Services.AddScoped<IJoinQueueUseCase, JoinQueueUseCase>();
+builder.Services.AddScoped<ILeaveQueueUseCase, LeaveQueueUseCase>();
+builder.Services.AddScoped<IGetQueueSizeUseCase, GetQueueSizeUseCase>();
+builder.Services.AddScoped<IMatchQueuedPlayersUseCase, MatchQueuedPlayersUseCase>();
 builder.Services.AddScoped<IResignUseCase, ResignUseCase>();
 builder.Services.AddScoped<IOfferDrawUseCase, OfferDrawUseCase>();
 builder.Services.AddScoped<IAcceptDrawUseCase, AcceptDrawUseCase>();
@@ -66,9 +74,15 @@ if (app.Configuration.GetValue("Scheduler:Enabled", true))
 {
     // PreventOverlapping: if a run is still going when the next is due, that next run is skipped.
     app.Services.UseScheduler(scheduler =>
+    {
         scheduler.Schedule<EndTimedOutGamesJob>()
             .EveryFiveMinutes()
-            .PreventOverlapping(nameof(EndTimedOutGamesJob)));
+            .PreventOverlapping(nameof(EndTimedOutGamesJob));
+
+        scheduler.Schedule<MatchQueuedPlayersJob>()
+            .EveryFiveSeconds()
+            .PreventOverlapping(nameof(MatchQueuedPlayersJob));
+    });
 }
 
 app.UseCsrfProtection();
@@ -80,6 +94,7 @@ app.MapControllers();
 
 // Under /api so the frontend host can route to the backend.
 app.MapHub<GameHub>("/api/hubs/game");
+app.MapHub<QueueHub>("/api/hubs/queue");
 
 app.Run();
 

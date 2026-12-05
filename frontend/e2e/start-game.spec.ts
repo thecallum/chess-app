@@ -14,9 +14,7 @@ test("starting a game from the homepage shows the game modes", async ({
   await expect(
     page.getByRole("link", { name: /play a friend/i }),
   ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: /play online/i }),
-  ).toBeDisabled();
+  await expect(page.getByRole("link", { name: /play online/i })).toBeVisible();
   await expect(
     page.getByRole("button", { name: /play the computer/i }),
   ).toBeDisabled();

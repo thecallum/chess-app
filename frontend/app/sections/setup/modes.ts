@@ -27,7 +27,8 @@ export const modes: Mode[] = [
     title: "Play online",
     description: "Get matched with someone.",
     icon: Globe,
-    enabled: false,
+    enabled: true,
+    path: "/play/setup/play-online",
   },
   {
     id: "computer",

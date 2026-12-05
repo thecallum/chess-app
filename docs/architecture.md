@@ -2,13 +2,13 @@
 
 A short, bulleted summary of the architecture. The working notes and reasoning live in [v1-project-notes.md](v1-project-notes.md). They may drift apart. Update this one when a decision changes.
 
-Last updated: 2026-11-21
+Last updated: 2026-12-05
 
 ## Purpose and scope (v1)
 - A multiplayer web chess app: standard rules, two players, guests only.
 - Goal: learn to work with AI and make good architecture decisions. Outcome: a working, cheaply hosted product with a written record of the choices.
-- In: invite-code games, one time control (10 minutes per player), resign, draw offers, rematch, sound and browser notification on your turn.
-- Out: matchmaking queue, AI opponent, accounts, chat, spectating, replays, email or text notifications, presence tracking.
+- In: invite-code games, matchmaking queue (play online), one time control (10 minutes per player), resign, draw offers, rematch, sound and browser notification on your turn.
+- Out: AI opponent, accounts, chat, spectating, replays, email or text notifications, presence tracking.
 
 ## Quality attributes (ranked)
 Ranking not yet confirmed. Current list:
@@ -22,7 +22,7 @@ Ranking not yet confirmed. Current list:
 ## Components
 - **Browser:** React app, rendered client-side. UI and light client logic only.
 - **API instance:** one project laid out as `Controllers/` (HTTP, thin), `UseCases/` (application logic), `Gateways/` (storage and other outside systems, behind interfaces) and `Models/` (domain types). HTTP endpoints, WebSocket game channels and the scheduler service. Validates moves and writes state. One instance in v1. Controllers receive use cases as interfaces through constructor injection, so they can be tested against fakes.
-- **Scheduler:** a hosted background service inside the API process (not a separate project). Ends timed-out games and cleans up never-started games. Safe because v1 runs exactly one API instance.
+- **Scheduler:** a hosted background service inside the API process (not a separate project). Ends timed-out games, cleans up never-started games and matches players waiting in the queue. Safe because v1 runs exactly one API instance.
 - **Postgres:** all durable state, hosted separately from the app.
 - **Backplane (later):** managed Redis or similar, to carry events between API instances.
 - **Hosting:** the frontend is static files on Cloudflare Pages (`chess.thecallum.com`). A Pages Function ([frontend/functions/api/[[path]].ts](../frontend/functions/api/[[path]].ts)) forwards `/api/*` to the API, so the browser stays same-origin: the guest cookie and the CSRF header design need no CORS. The API runs as one Docker image on a DigitalOcean Droplet behind Caddy, which handles HTTPS (`chess-api.thecallum.com`). Postgres is Neon. GitHub Actions builds the image, pushes it to ghcr.io and deploys it over SSH. See [deploy-droplet.md](deploy-droplet.md).
@@ -30,6 +30,7 @@ Ranking not yet confirmed. Current list:
 ## Data
 - **games:** colours, owner, clients, board state, last move time, time remaining per player, state (never started, in progress, finished), result, invite code, created time.
 - **moves:** history of each move with number and time, for rewinds and replays.
+- **queue_entry:** one row per waiting player: an increasing id (gives join order) and the player id (unique, so a player can't queue twice).
 - **game_draw_offer:** many per game, one pending at a time.
 - **game_rematch_offer:** one per game.
 - Identity is a random GUID in an HttpOnly cookie, referenced by the game rows.
@@ -43,6 +44,7 @@ Ranking not yet confirmed. Current list:
 - **Resignation:** either player can resign at any time while the game is active, on either turn. `GameHub.Resign` completes the game with result `Resignation` and sends both players the final `GameState`. It saves only the result, so a move made at the same moment is not overwritten.
 - **Reconnect or refresh:** rejoin the channel, receive state and history.
 - **Draw offer:** its own table, with at most one pending offer per game (a partial unique index). `GameHub` has `OfferDraw`, `AcceptDraw`, `RejectDraw` and `WithdrawDraw`. Every change is sent as a `GameState` with a `drawOffer` of `{ offeredBy, status }`, where status is `offered`, `rejected` or `withdrawn`. Accepting completes the game with result `DrawByAgreement`. Any move closes a pending offer: rejected if the opponent moved, withdrawn if the offerer did. The clock is never paused.
+- **Matchmaking queue:** its own hub, `QueueHub` at `/api/hubs/queue`. The client connects, receives `QueueUpdated` with the number of players waiting, then calls `JoinQueue` or `LeaveQueue`. The hub rejects a join if the player is already queued (`already_queued`). It does not check for an active game yet (see the queue decision). A disconnect removes the player's row. Every five seconds the scheduler reads the queue oldest first and takes players two at a time. For each pair, one transaction deletes both rows and creates the game (colours random), and rolls back unless exactly two rows were deleted, so a player who just left is never matched. After the commit it sends `MatchFound` (the game id) to both players and `QueueUpdated` to everyone. A pair is skipped if a player has left, and the other player waits for the next run. An unexpected error on one pair is logged and that pair is skipped, so one bad pair can't stop the rest of the queue. The queue is emptied when the API starts, since no connections survive a restart.
 - **Rematch:** separate table, one pending offer.
 - **Restart:** connections drop, clients reconnect and refetch. Stored state is safe because a move and the game update commit together.
 
@@ -82,11 +84,14 @@ One entry each: what was chosen, why, what was rejected, and what would make me 
 - **No presence tracking in v1.**
   - Why: it adds a feature (ending games sooner), not correctness, and the clock ends every game with a running clock.
   - Rejected: Memcached, Redis or a Postgres `last_seen` for presence, for now.
-  - Revisit: when matchmaking arrives, since people could then game the system.
-- **Matchmaking queue deferred.**
-  - Why: the concurrency and presence problems are out of proportion to its value when invite codes already work.
-  - Rejected: a polling queue with row locks.
-  - Revisit: when users who don't know each other need to be matched.
+  - Revisit: if people game the matchmaking queue. The queue itself ships without presence (see the queue decision below).
+- **Matchmaking queue: a table, a hub and the scheduler.** (Changed 2026-12-05: was deferred.)
+  - Why: simplest design that avoids most of the concurrency. One in-process scheduler does all the matching, and a delete count of exactly two decides whether a match stands, so no row locks are needed.
+  - Presence: none. A queue row is removed when its hub connection closes. A dropped network is noticed by SignalR's keepalive, so a ghost row can last about 30 seconds. A restart empties the queue. There is no `last_seen` column or heartbeat.
+  - Accepted: a player with two tabs open has one row, so closing either tab removes it. A `MatchFound` can be lost if the connection drops at the moment of the match, and the client then finds the game by checking for an active game when it reconnects.
+  - Parked: a player can join the queue while already in an active game, so they can end up in several games at once. A check on joining (reject with `already_in_game` if the player has an active game) is worth adding, but not before (1) automatic cleanup of abandoned games, or a stuck game would lock a player out of the queue, and (2) a way for a player to see the games they are already in. The check is a `HasActiveGameAsync(playerId)` on `IGamesGateway`: a game with both players seated that isn't completed.
+  - Rejected: a polling queue with row locks, a status column (`waiting` and `pending`), and a `last_seen` heartbeat.
+  - Revisit: when ghost games become a real complaint, or when a second API instance is needed (the scheduler then needs to be single, or use `FOR UPDATE SKIP LOCKED`).
 - **Draw and rematch offers in their own tables.**
   - Why: keeps the game table simple.
   - Rejected: extra columns on the game.
@@ -99,7 +104,6 @@ One entry each: what was chosen, why, what was rejected, and what would make me 
   - Revisit: if timing or wiring bugs show up that mocks hide.
 
 ## Deferred to a later version
-- **Matchmaking queue (play online).** First in, first out. The scheduler pairs waiting players and notifies them through the backplane. Ghost rows and lost "match found" messages are the open problems.
 - **Presence tracking.** An "opponent disconnected" label, a grace period, and ending abandoned games sooner. The leaning is a service behind an interface, with Memcached to try, and a heartbeat plus event design.
 - Accounts, AI opponent, chat, spectating, replays, email or text notifications, rankings.
 

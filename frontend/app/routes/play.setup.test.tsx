@@ -12,18 +12,18 @@ function renderSetup() {
 }
 
 describe("PlaySetup", () => {
-  it("offers play a friend as the only enabled mode", () => {
+  it("offers play a friend and play online as the enabled modes", () => {
     // Arrange
     renderSetup();
 
     // Act
     const friend = screen.getByRole("link", { name: /play a friend/i });
-    const online = screen.getByRole("button", { name: /play online/i });
+    const online = screen.getByRole("link", { name: /play online/i });
     const computer = screen.getByRole("button", { name: /play the computer/i });
 
     // Assert
     expect(friend).toBeInTheDocument();
-    expect(online).toBeDisabled();
+    expect(online).toBeInTheDocument();
     expect(computer).toBeDisabled();
   });
 
@@ -36,6 +36,17 @@ describe("PlaySetup", () => {
 
     // Assert
     expect(friend).toHaveAttribute("href", "/play/setup/play-with-friends");
+  });
+
+  it("links play online to its setup page", () => {
+    // Arrange
+    renderSetup();
+
+    // Act
+    const online = screen.getByRole("link", { name: /play online/i });
+
+    // Assert
+    expect(online).toHaveAttribute("href", "/play/setup/play-online");
   });
 });
 

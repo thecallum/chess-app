@@ -30,8 +30,9 @@ export function WaitingForOpponent({ game }: { game: Game }) {
         </span>
       </h1>
       <p className="text-sm text-muted-foreground">
-        Share the link or the code with a friend. They open the link, or enter the code on the start page, to join.
-        You will play as {game.colour}. The code is valid for 24 hours.
+        Share the link or the code with a friend. They open the link, or enter
+        the code on the start page, to join. You will play as {game.colour}. The
+        code is valid for 24 hours.
       </p>
       <input
         readOnly
