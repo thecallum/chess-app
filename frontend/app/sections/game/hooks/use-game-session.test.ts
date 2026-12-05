@@ -255,50 +255,52 @@ describe("useGameSession", () => {
     });
   });
 
-  describe.each(["offerDraw", "acceptDraw", "rejectDraw", "withdrawDraw"] as const)(
-    "%s",
-    (method) => {
-      it("is not connected once the connection has stopped", async () => {
-        // Arrange
-        const fake = setup();
-        const { result, unmount } = renderHook(() => useGameSession("g1"));
-        unmount();
+  describe.each([
+    "offerDraw",
+    "acceptDraw",
+    "rejectDraw",
+    "withdrawDraw",
+  ] as const)("%s", (method) => {
+    it("is not connected once the connection has stopped", async () => {
+      // Arrange
+      const fake = setup();
+      const { result, unmount } = renderHook(() => useGameSession("g1"));
+      unmount();
 
-        // Act
-        const drawResult = await result.current[method]();
+      // Act
+      const drawResult = await result.current[method]();
 
-        // Assert
-        expect(drawResult).toEqual({ ok: false, error: "not_connected" });
-        expect(fake.connection[method]).not.toHaveBeenCalled();
-      });
+      // Assert
+      expect(drawResult).toEqual({ ok: false, error: "not_connected" });
+      expect(fake.connection[method]).not.toHaveBeenCalled();
+    });
 
-      it("sends the request without waiting for a game state", async () => {
-        // Arrange
-        const fake = setup();
-        const { result } = renderHook(() => useGameSession("g1"));
+    it("sends the request without waiting for a game state", async () => {
+      // Arrange
+      const fake = setup();
+      const { result } = renderHook(() => useGameSession("g1"));
 
-        // Act
-        const drawResult = await result.current[method]();
+      // Act
+      const drawResult = await result.current[method]();
 
-        // Assert
-        expect(drawResult).toEqual({ ok: true });
-        expect(fake.connection[method]).toHaveBeenCalledOnce();
-      });
+      // Assert
+      expect(drawResult).toEqual({ ok: true });
+      expect(fake.connection[method]).toHaveBeenCalledOnce();
+    });
 
-      it("returns the error when the request fails", async () => {
-        // Arrange
-        const fake = setup();
-        fake.connection[method].mockRejectedValue(new Error("game_not_active"));
-        const { result } = renderHook(() => useGameSession("g1"));
+    it("returns the error when the request fails", async () => {
+      // Arrange
+      const fake = setup();
+      fake.connection[method].mockRejectedValue(new Error("game_not_active"));
+      const { result } = renderHook(() => useGameSession("g1"));
 
-        // Act
-        const drawResult = await result.current[method]();
+      // Act
+      const drawResult = await result.current[method]();
 
-        // Assert
-        expect(drawResult).toEqual({ ok: false, error: "game_not_active" });
-      });
-    },
-  );
+      // Assert
+      expect(drawResult).toEqual({ ok: false, error: "game_not_active" });
+    });
+  });
 
   describe("confirmGameEnd", () => {
     it("asks the connection to confirm the game has ended", () => {

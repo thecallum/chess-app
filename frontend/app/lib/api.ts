@@ -27,7 +27,7 @@ const headers = {
 let session: Promise<void> | undefined;
 
 // Issues the guest cookie if there isn't one yet. Retried if it fails.
-function ensureSession() {
+export function ensureSession() {
   session ??= fetch("/api/session", { method: "POST", headers }).then((res) => {
     if (!res.ok) throw new ApiError(res.status, "session_failed");
   });
