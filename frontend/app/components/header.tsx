@@ -12,7 +12,7 @@ export function Header() {
         </Link>
         <Link
           to="/play/setup"
-          className="inline-flex min-h-11 items-center px-1 text-sm font-medium text-primary-foreground underline-offset-4 outline-none hover:underline focus-visible:underline"
+          className="hidden min-h-11 items-center px-1 text-sm font-medium text-primary-foreground underline-offset-4 sm:inline-flex outline-none hover:underline focus-visible:underline"
         >
           Play
         </Link>
