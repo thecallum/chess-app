@@ -87,6 +87,22 @@ describe("ChessBoard", () => {
     expect(board.options?.boardOrientation).toBe("white");
   });
 
+  it("shows the board notation by default", () => {
+    // Act
+    renderBoard();
+
+    // Assert
+    expect(board.options?.showNotation).toBe(true);
+  });
+
+  it("hides the board notation when asked to", () => {
+    // Act
+    renderBoard({ showNotation: false });
+
+    // Assert
+    expect(board.options?.showNotation).toBe(false);
+  });
+
   it.each([true, false])(
     "allows dragging only when the board is active (active: %s)",
     (boardIsActiveForPlayer) => {

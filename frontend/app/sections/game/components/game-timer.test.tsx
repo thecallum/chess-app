@@ -32,13 +32,23 @@ describe("GameTimer", () => {
     mockTimer(true);
   });
 
-  it("doesn't show the clocks before the game state arrives", () => {
+  it("shows both clocks with no time before the game state arrives", () => {
     // Act
     render(<GameTimer state={undefined} colour="white" onTimeUp={() => {}} />);
 
     // Assert
-    expect(screen.queryByText(/white \(/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/black \(/i)).not.toBeInTheDocument();
+    expect(screen.getByText("White")).toBeInTheDocument();
+    expect(screen.getByText("Black")).toBeInTheDocument();
+    expect(screen.getAllByText("-:--")).toHaveLength(2);
+  });
+
+  it("doesn't highlight either clock before the game state arrives", () => {
+    // Act
+    render(<GameTimer state={undefined} colour="white" onTimeUp={() => {}} />);
+
+    // Assert
+    expect(screen.getByText("White").parentElement).toHaveClass("bg-muted");
+    expect(screen.getByText("Black").parentElement).toHaveClass("bg-muted");
   });
 
   it.each([

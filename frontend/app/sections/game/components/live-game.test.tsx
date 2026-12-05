@@ -18,7 +18,16 @@ vi.mock("./game-status-bar", () => ({
   GameStatusBar: () => <p>Status bar</p>,
 }));
 vi.mock("./game-timer", () => ({ GameTimer: () => <p>Timer</p> }));
-vi.mock("./chess-board", () => ({ ChessBoard: () => <p>Board</p> }));
+const board = vi.hoisted(() => ({
+  props: undefined as { showNotation?: boolean } | undefined,
+}));
+
+vi.mock("./chess-board", () => ({
+  ChessBoard: (props: { showNotation?: boolean }) => {
+    board.props = props;
+    return <p>Board</p>;
+  },
+}));
 vi.mock("./game-over-menu", () => ({ GameOverMenu: () => <p>Game over</p> }));
 vi.mock("./resign-button", () => ({
   ResignButton: ({ onResign }: { onResign: () => void }) => (
@@ -88,6 +97,82 @@ function mockHandler({
 describe("LiveGame", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    board.props = undefined;
+  });
+
+  describe("before the game has loaded", () => {
+    beforeEach(() => {
+      mockHandler({ state: undefined });
+    });
+
+    it("shows the timer", () => {
+      // Act
+      render(<LiveGame game={undefined} session={session} />);
+
+      // Assert
+      expect(screen.getByText("Timer")).toBeInTheDocument();
+    });
+
+    it("shows the resign button in the toolbar", () => {
+      // Act
+      render(<LiveGame game={undefined} session={session} />);
+
+      // Assert
+      expect(
+        within(screen.getByRole("toolbar")).getByRole("button", {
+          name: "Resign",
+        }),
+      ).toBeInTheDocument();
+    });
+
+    it("shows the draw controls with the option to propose a draw", () => {
+      // Act
+      render(<LiveGame game={undefined} session={session} />);
+
+      // Assert
+      expect(
+        within(screen.getByRole("toolbar")).getByRole("button", {
+          name: /propose a draw/i,
+        }),
+      ).toBeInTheDocument();
+    });
+
+    it("shows the board with a loading message", () => {
+      // Act
+      render(<LiveGame game={undefined} session={session} />);
+
+      // Assert
+      expect(screen.getByText("Board")).toBeInTheDocument();
+      expect(screen.getByText(/loading game/i)).toBeInTheDocument();
+    });
+
+    it("hides the board notation, because the orientation isn't known yet", () => {
+      // Act
+      render(<LiveGame game={undefined} session={session} />);
+
+      // Assert
+      expect(board.props?.showNotation).toBe(false);
+    });
+
+    it("doesn't show the status bar, the waiting panel or the game over menu", () => {
+      // Act
+      render(<LiveGame game={undefined} session={session} />);
+
+      // Assert
+      expect(screen.queryByText("Status bar")).not.toBeInTheDocument();
+      expect(
+        screen.queryByText("Waiting for opponent"),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText("Game over")).not.toBeInTheDocument();
+    });
+
+    it("shows the board notation once the game has loaded", () => {
+      // Act
+      render(<LiveGame game={game()} session={session} />);
+
+      // Assert
+      expect(board.props?.showNotation).toBe(true);
+    });
   });
 
   describe("waiting for opponent", () => {
