@@ -18,6 +18,7 @@ import {
   START,
   WHITE_IN_CHECK,
 } from "../integration-helpers";
+import { useGameSession } from "../hooks/use-game-session";
 import { LiveGame } from "./live-game";
 
 vi.mock("react-chessboard", async () => ({
@@ -35,6 +36,12 @@ const game = (
   status,
 });
 
+// The page's loader starts the session and hands it to LiveGame.
+function LiveGameWithSession({ game }: { game: Game }) {
+  const session = useGameSession(game.gameId);
+  return <LiveGame game={game} session={session} />;
+}
+
 // Waits for the connection to start, so its "connected" status doesn't land
 // in the middle of a test. The router is for the game over menu's link.
 async function renderLiveGame(
@@ -44,7 +51,7 @@ async function renderLiveGame(
   await act(async () => {
     render(
       <MemoryRouter>
-        <LiveGame game={game(status, colour)} />
+        <LiveGameWithSession game={game(status, colour)} />
       </MemoryRouter>,
     );
   });

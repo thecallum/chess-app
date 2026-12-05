@@ -8,6 +8,8 @@ test("a friend can join a game with its invite code", async ({
   await page.goto("/play/setup/play-with-friends");
   await page.getByRole("button", { name: "Create game" }).click();
   await expect(page).toHaveURL(/\/play\/games\/.+/);
+  // The code shows once the game has loaded, so wait for it.
+  await expect(page.getByLabel("Invite code")).not.toBeEmpty();
   const code = await page.getByLabel("Invite code").inputValue();
 
   // The guest is a separate browser context, so it gets its own session.

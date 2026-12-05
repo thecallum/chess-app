@@ -29,6 +29,8 @@ type Props = {
   // Only the active board can be moved on.
   boardIsActiveForPlayer: boolean;
   onMove: (move: MoveIntent) => void;
+  // The file and rank letters and numbers. Hide them while the orientation isn't known yet.
+  showNotation?: boolean;
 };
 
 export function ChessBoard({
@@ -37,6 +39,7 @@ export function ChessBoard({
   orientation = "white",
   boardIsActiveForPlayer,
   onMove,
+  showNotation = true,
 }: Props) {
   const boardHandlers = useChessBoard({
     gameState,
@@ -53,6 +56,7 @@ export function ChessBoard({
             position: gameState,
             boardOrientation: orientation,
             allowDragging: boardIsActiveForPlayer,
+            showNotation,
             ...themeProps,
             ...boardHandlers,
           }}

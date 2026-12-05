@@ -2,7 +2,7 @@ import { Chess } from "chess.js";
 import { startTransition, useOptimistic } from "react";
 import type { Colour, Game } from "~/lib/api";
 import type { MoveIntent } from "../components/chess-board";
-import { useGameSession } from "./use-game-session";
+import type { GameSession } from "./use-game-session";
 
 const applyMove = (gameState: string, intent: MoveIntent) => {
   const game = new Chess(gameState);
@@ -10,7 +10,8 @@ const applyMove = (gameState: string, intent: MoveIntent) => {
   return game.fen();
 };
 
-export function useLiveGame(game: Game) {
+// The session is started by the caller, so it can connect before the game loads.
+export function useLiveGame(game: Game | undefined, session: GameSession) {
   const {
     state,
     connectionStatus,
@@ -21,7 +22,7 @@ export function useLiveGame(game: Game) {
     rejectDraw,
     withdrawDraw,
     confirmGameEnd,
-  } = useGameSession(game.gameId);
+  } = session;
 
   const [optimisticState, showMove] = useOptimistic(
     state,
@@ -31,12 +32,12 @@ export function useLiveGame(game: Game) {
   const position = new Chess(optimisticState?.gameState);
   const turn: Colour = position.turn() === "w" ? "white" : "black";
   const canMove =
-    turn === game.colour && optimisticState?.status === "in_progress";
+    turn === game?.colour && optimisticState?.status === "in_progress";
 
   const isInProgress = optimisticState?.status === "in_progress";
   const drawOffer = optimisticState?.drawOffer;
   const offerPending = drawOffer?.status === "offered";
-  const offeredByMe = offerPending && drawOffer.offeredBy === game.colour;
+  const offeredByMe = offerPending && drawOffer.offeredBy === game?.colour;
 
   function play(intent: MoveIntent) {
     if (!state) return;
@@ -63,7 +64,7 @@ export function useLiveGame(game: Game) {
     drawWasDeclined:
       isInProgress &&
       drawOffer?.status === "rejected" &&
-      drawOffer.offeredBy === game.colour,
+      drawOffer.offeredBy === game?.colour,
     play,
     resign,
     offerDraw,

@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "~/components/ui/button";
+import { useHydrated } from "~/hooks/use-hydrated";
 import { createGameRequest } from "../requests/create-game-request";
 import type { ColourChoice } from "~/lib/api";
 import { colours } from "../modes";
 
 export function CreateGameForm() {
   const navigate = useNavigate();
+  const hydrated = useHydrated();
   const [colour, setColour] = useState<ColourChoice>("random");
   const [error, setError] = useState<string>();
 
@@ -56,6 +58,7 @@ export function CreateGameForm() {
 
       <Button
         type="submit"
+        disabled={!hydrated}
         className="h-12 w-full text-base font-semibold sm:h-11 sm:w-auto sm:self-start sm:px-6"
       >
         Create game

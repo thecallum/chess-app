@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { Button } from "~/components/ui/button";
+import { useHydrated } from "~/hooks/use-hydrated";
 import { describeJoinError } from "../describe-join-error";
 import { joinGameRequest } from "../requests/join-game-request";
 
 export function JoinGameForm() {
   const navigate = useNavigate();
+  const hydrated = useHydrated();
   const [code, setCode] = useState("");
   const [error, setError] = useState<string>();
 
@@ -25,7 +27,10 @@ export function JoinGameForm() {
   }
 
   return (
-    <section aria-labelledby="join" className="flex flex-col gap-3 border-t pt-6">
+    <section
+      aria-labelledby="join"
+      className="flex flex-col gap-3 border-t pt-6"
+    >
       <h2
         id="join"
         className="text-sm font-medium text-muted-foreground uppercase"
@@ -44,6 +49,7 @@ export function JoinGameForm() {
           }}
           placeholder="Enter an invite code"
           aria-label="Invite code"
+          disabled={!hydrated}
           aria-invalid={error ? true : undefined}
           autoCapitalize="off"
           autoCorrect="off"
@@ -52,6 +58,7 @@ export function JoinGameForm() {
         />
         <Button
           type="submit"
+          disabled={!hydrated}
           variant="outline"
           className="h-12 text-base sm:h-9 sm:text-sm"
         >

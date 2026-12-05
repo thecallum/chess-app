@@ -90,7 +90,9 @@ describe("useLiveGame", () => {
   it("follows the connection status from the session", () => {
     // Arrange
     mockSession({ connectionStatus: "connecting" });
-    const { result, rerender } = renderHook(() => useLiveGame(game));
+    const { result, rerender } = renderHook(() =>
+      useLiveGame(game, useGameSession(game.gameId)),
+    );
 
     // Act
     mockSession({ connectionStatus: "reconnecting" });
@@ -103,7 +105,9 @@ describe("useLiveGame", () => {
   it("follows the game state from the session", () => {
     // Arrange
     mockSession({ state: gameState() });
-    const { result, rerender } = renderHook(() => useLiveGame(game));
+    const { result, rerender } = renderHook(() =>
+      useLiveGame(game, useGameSession(game.gameId)),
+    );
     const next = gameState({ gameState: AFTER_E4, currentMove: 1 });
 
     // Act
@@ -113,6 +117,47 @@ describe("useLiveGame", () => {
     // Assert
     expect(result.current.state).toEqual(next);
     expect(result.current.optimisticState).toEqual(next);
+  });
+
+  describe("before the session has a game state", () => {
+    it("has no state and allows nothing", () => {
+      // Arrange
+      mockSession({});
+
+      // Act
+      const { result } = renderHook(() =>
+        useLiveGame(game, useGameSession(game.gameId)),
+      );
+
+      // Assert
+      expect(result.current.state).toBeUndefined();
+      expect(result.current.optimisticState).toBeUndefined();
+      expect(result.current.canMove).toBe(false);
+      expect(result.current.canResign).toBe(false);
+      expect(result.current.canOfferDraw).toBe(false);
+      expect(result.current.canWithdrawDraw).toBe(false);
+      expect(result.current.canRespondToDraw).toBe(false);
+      expect(result.current.drawWasDeclined).toBe(false);
+    });
+
+    it("allows nothing when the game hasn't loaded either", () => {
+      // Arrange
+      mockSession({});
+
+      // Act
+      const { result } = renderHook(() =>
+        useLiveGame(undefined, useGameSession("g1")),
+      );
+
+      // Assert
+      expect(result.current.state).toBeUndefined();
+      expect(result.current.canMove).toBe(false);
+      expect(result.current.canResign).toBe(false);
+      expect(result.current.canOfferDraw).toBe(false);
+      expect(result.current.canWithdrawDraw).toBe(false);
+      expect(result.current.canRespondToDraw).toBe(false);
+      expect(result.current.drawWasDeclined).toBe(false);
+    });
   });
 
   it.each<[string, GameStatus | undefined, boolean]>([
@@ -125,7 +170,9 @@ describe("useLiveGame", () => {
     mockSession({ state: status && gameState({ status }) });
 
     // Act
-    const { result } = renderHook(() => useLiveGame(game));
+    const { result } = renderHook(() =>
+      useLiveGame(game, useGameSession(game.gameId)),
+    );
 
     // Assert
     expect(result.current.canResign).toBe(expected);
@@ -137,7 +184,9 @@ describe("useLiveGame", () => {
     mockSession({ state: gameState(), resign });
 
     // Act
-    const { result } = renderHook(() => useLiveGame(game));
+    const { result } = renderHook(() =>
+      useLiveGame(game, useGameSession(game.gameId)),
+    );
 
     // Assert
     expect(result.current.resign).toBe(resign);
@@ -151,7 +200,9 @@ describe("useLiveGame", () => {
       mockSession({ state: gameState(), [method]: action });
 
       // Act
-      const { result } = renderHook(() => useLiveGame(game));
+      const { result } = renderHook(() =>
+        useLiveGame(game, useGameSession(game.gameId)),
+      );
 
       // Assert
       expect(result.current[method]).toBe(action);
@@ -225,7 +276,9 @@ describe("useLiveGame", () => {
         mockSession({ state: gameState({ status, drawOffer }) });
 
         // Act
-        const { result } = renderHook(() => useLiveGame(game));
+        const { result } = renderHook(() =>
+          useLiveGame(game, useGameSession(game.gameId)),
+        );
 
         // Assert
         expect({
@@ -242,7 +295,9 @@ describe("useLiveGame", () => {
       mockSession({});
 
       // Act
-      const { result } = renderHook(() => useLiveGame(game));
+      const { result } = renderHook(() =>
+        useLiveGame(game, useGameSession(game.gameId)),
+      );
 
       // Assert
       expect({
@@ -258,7 +313,9 @@ describe("useLiveGame", () => {
     // Arrange
     const move = vi.fn();
     mockSession({ move });
-    const { result } = renderHook(() => useLiveGame(game));
+    const { result } = renderHook(() =>
+      useLiveGame(game, useGameSession(game.gameId)),
+    );
 
     // Act
     act(() => result.current.play({ from: "e2", to: "e4" }));
@@ -271,7 +328,9 @@ describe("useLiveGame", () => {
     // Arrange
     const { move, resolve } = deferredMove();
     mockSession({ state: gameState(), move });
-    const { result, rerender } = renderHook(() => useLiveGame(game));
+    const { result, rerender } = renderHook(() =>
+      useLiveGame(game, useGameSession(game.gameId)),
+    );
 
     // Act
     act(() => result.current.play({ from: "e2", to: "e4" }));
@@ -293,7 +352,9 @@ describe("useLiveGame", () => {
     // Arrange
     const { move, resolve } = deferredMove();
     mockSession({ state: gameState(), move });
-    const { result } = renderHook(() => useLiveGame(game));
+    const { result } = renderHook(() =>
+      useLiveGame(game, useGameSession(game.gameId)),
+    );
 
     // Act
     act(() => result.current.play({ from: "e2", to: "e4" }));
@@ -313,7 +374,9 @@ describe("useLiveGame", () => {
     mockSession({ state: gameState({ gameState: fen }) });
 
     // Act
-    const { result } = renderHook(() => useLiveGame(game));
+    const { result } = renderHook(() =>
+      useLiveGame(game, useGameSession(game.gameId)),
+    );
 
     // Assert
     expect(result.current.turn).toBe(turn);
@@ -329,7 +392,9 @@ describe("useLiveGame", () => {
     mockSession({ state: gameState({ gameState: fen, status }) });
 
     // Act
-    const { result } = renderHook(() => useLiveGame(game));
+    const { result } = renderHook(() =>
+      useLiveGame(game, useGameSession(game.gameId)),
+    );
 
     // Assert
     expect(result.current.canMove).toBe(canMove);
@@ -343,7 +408,9 @@ describe("useLiveGame", () => {
     mockSession({ state: gameState({ gameState: fen }) });
 
     // Act
-    const { result } = renderHook(() => useLiveGame(game));
+    const { result } = renderHook(() =>
+      useLiveGame(game, useGameSession(game.gameId)),
+    );
 
     // Assert
     expect(result.current.inCheck).toBe(inCheck);
