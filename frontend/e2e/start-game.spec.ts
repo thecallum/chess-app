@@ -7,7 +7,7 @@ test("starting a game from the homepage shows the game modes", async ({
 
   await page
     .getByRole("main")
-    .getByRole("link", { name: "Start a game" })
+    .getByRole("link", { name: "Play now" })
     .click();
 
   await expect(page).toHaveURL("/play/setup");

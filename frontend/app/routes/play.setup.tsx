@@ -4,14 +4,14 @@ import { modes } from "~/sections/setup/modes";
 
 // Client-only route: not in the prerender list.
 export function meta() {
-  return [{ title: "Start a game | Chess" }];
+  return [{ title: "Play | Chess" }];
 }
 
 export default function PlaySetup() {
   return (
     <SetupCard>
       <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-        Start a game
+        Play
       </h1>
       <div className="flex flex-col gap-3">
         {modes
