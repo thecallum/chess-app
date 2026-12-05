@@ -23,8 +23,7 @@ export function useLiveGame(game: Game, session: GameSession) {
     confirmGameEnd,
   } = session;
 
-  // The hub's state once it arrives, the state from loading the game until then.
-  const state = session.state ?? game.state;
+  const state = session.state;
 
   const [optimisticState, showMove] = useOptimistic(
     state,

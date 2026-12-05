@@ -1,4 +1,3 @@
-using ChessApp.Api.Hubs.Responses;
 using ChessApp.Api.Models;
 
 namespace ChessApp.Api.Controllers.Responses;
@@ -13,8 +12,7 @@ public static class GameResponseFactory
             game.Id,
             game.GameInviteCode ?? "",
             colour.ToString().ToLowerInvariant(),
-            StatusText(game.Status),
-            GameStateResponseFactory.Create(game));
+            StatusText(game.Status));
     }
 
     public static string StatusText(GameStatus status) => status switch
