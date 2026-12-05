@@ -7,7 +7,7 @@ import type {
   ConnectionStatus,
   GameStateMessage,
 } from "../lib/game-connection";
-import type { MoveResult } from "../hooks/use-game-session";
+import type { GameSession, MoveResult } from "../hooks/use-game-session";
 import { LiveGame } from "./live-game";
 
 vi.mock("../hooks/use-live-game");
@@ -28,6 +28,9 @@ vi.mock("./resign-button", () => ({
 vi.mock("./connection-menu", () => ({
   ConnectionMenu: () => <p>Connection menu</p>,
 }));
+
+// useLiveGame is mocked, so the session is never read.
+const session = {} as GameSession;
 
 const game = (status: GameStatus = "in_progress"): Game => ({
   gameId: "g1",
@@ -104,7 +107,7 @@ describe("LiveGame", () => {
       mockHandler({ state });
 
       // Act
-      render(<LiveGame game={game(pageStatus)} />);
+      render(<LiveGame game={game(pageStatus)} session={session} />);
 
       // Assert
       expect(screen.getByText("Waiting for opponent")).toBeInTheDocument();
@@ -126,7 +129,7 @@ describe("LiveGame", () => {
       mockHandler({ state });
 
       // Act
-      render(<LiveGame game={game(pageStatus)} />);
+      render(<LiveGame game={game(pageStatus)} session={session} />);
 
       // Assert
       expect(
@@ -141,7 +144,7 @@ describe("LiveGame", () => {
       mockHandler({ state: gameState("in_progress") });
 
       // Act
-      render(<LiveGame game={game()} />);
+      render(<LiveGame game={game()} session={session} />);
 
       // Assert
       expect(screen.getByText("Status bar")).toBeInTheDocument();
@@ -155,7 +158,7 @@ describe("LiveGame", () => {
       mockHandler({ state });
 
       // Act
-      render(<LiveGame game={game()} />);
+      render(<LiveGame game={game()} session={session} />);
 
       // Assert
       expect(screen.queryByText("Status bar")).not.toBeInTheDocument();
@@ -167,7 +170,7 @@ describe("LiveGame", () => {
     mockHandler({ state: gameState("in_progress") });
 
     // Act
-    render(<LiveGame game={game()} />);
+    render(<LiveGame game={game()} session={session} />);
 
     // Assert
     expect(screen.getByText("Timer")).toBeInTheDocument();
@@ -177,7 +180,7 @@ describe("LiveGame", () => {
     // Arrange
     const resign = vi.fn();
     mockHandler({ state: gameState("in_progress"), canResign: true, resign });
-    render(<LiveGame game={game()} />);
+    render(<LiveGame game={game()} session={session} />);
 
     // Act
     await userEvent.click(
@@ -196,24 +199,33 @@ describe("LiveGame", () => {
       mockHandler({ state: gameState("in_progress") });
 
       // Act
-      render(<LiveGame game={game()} />);
+      render(<LiveGame game={game()} session={session} />);
 
       // Assert
       expect(screen.getByText("Board")).toBeInTheDocument();
     });
 
-    it("keeps the board's space while the state loads", () => {
+    it("shows the board with a loading message while the state loads", () => {
       // Arrange
       mockHandler({ state: undefined });
 
       // Act
-      const { container } = render(<LiveGame game={game()} />);
+      render(<LiveGame game={game()} session={session} />);
 
       // Assert
-      expect(screen.queryByText("Board")).not.toBeInTheDocument();
-      expect(
-        container.querySelector(".aspect-square")?.firstElementChild,
-      ).toBeInTheDocument();
+      expect(screen.getByText("Board")).toBeInTheDocument();
+      expect(screen.getByText(/loading game/i)).toBeInTheDocument();
+    });
+
+    it("hides the loading message once the state has loaded", () => {
+      // Arrange
+      mockHandler({ state: gameState("in_progress") });
+
+      // Act
+      render(<LiveGame game={game()} session={session} />);
+
+      // Assert
+      expect(screen.queryByText(/loading game/i)).not.toBeInTheDocument();
     });
   });
 
@@ -223,7 +235,7 @@ describe("LiveGame", () => {
       mockHandler({ state: gameState("completed") });
 
       // Act
-      render(<LiveGame game={game()} />);
+      render(<LiveGame game={game()} session={session} />);
 
       // Assert
       expect(screen.getByText("Game over")).toBeInTheDocument();
@@ -234,7 +246,7 @@ describe("LiveGame", () => {
       mockHandler({ state: gameState("in_progress") });
 
       // Act
-      render(<LiveGame game={game()} />);
+      render(<LiveGame game={game()} session={session} />);
 
       // Assert
       expect(screen.queryByText("Game over")).not.toBeInTheDocument();
@@ -249,7 +261,7 @@ describe("LiveGame", () => {
         mockHandler({ state: gameState("in_progress"), connectionStatus });
 
         // Act
-        render(<LiveGame game={game()} />);
+        render(<LiveGame game={game()} session={session} />);
 
         // Assert
         expect(screen.getByText("Connection menu")).toBeInTheDocument();
@@ -263,7 +275,7 @@ describe("LiveGame", () => {
         mockHandler({ state: gameState("in_progress"), connectionStatus });
 
         // Act
-        render(<LiveGame game={game()} />);
+        render(<LiveGame game={game()} session={session} />);
 
         // Assert
         expect(screen.queryByText("Connection menu")).not.toBeInTheDocument();
