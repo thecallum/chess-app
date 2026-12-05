@@ -51,8 +51,13 @@ async function startGame(page: Page, browser: Browser) {
   return { white, black, guest };
 }
 
-// Clicks a piece and then its target on the real board.
+// Clicks a piece and then its target on the real board. The board draws its
+// pieces a moment after the page shows whose move it is, and only lets a
+// piece be picked up when it's that player's move, so waits for that first.
 async function move(page: Page, from: string, to: string) {
+  await expect(
+    page.locator(`[data-square="${from}"] [aria-disabled="false"]`),
+  ).toBeVisible();
   await page.locator(`[data-square="${from}"]`).click();
   await page.locator(`[data-square="${to}"]`).click();
 }

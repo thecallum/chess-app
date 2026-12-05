@@ -54,11 +54,16 @@ export function LiveGame({
       )}
       <div className="mx-auto grid w-full max-w-[calc(100dvh-18rem)] grid-rows-[auto_auto] gap-2 sm:max-w-[calc(100dvh-19.5rem)]">
         <div className="flex flex-col gap-2">
-          <GameTimer state={state} colour={colour} onTimeUp={confirmGameEnd} />
+          <GameTimer
+            state={game && state}
+            colour={colour}
+            onTimeUp={confirmGameEnd}
+          />
           {/* Keeps its height after the game ends, so the board doesn't move. */}
           <div className="flex min-h-12 flex-wrap items-center justify-between gap-2 rounded-[4px] border p-3">
-            {/* While waiting, the invite panel above is the page heading. */}
-            {optimisticState && optimisticState.status !== "waiting" ? (
+            {/* While waiting, the invite panel above is the page heading. Shown
+                only once the game has loaded, as "your move" needs the colour. */}
+            {game && optimisticState && optimisticState.status !== "waiting" ? (
               <GameStatusBar
                 status={optimisticState.status}
                 turn={turn}
