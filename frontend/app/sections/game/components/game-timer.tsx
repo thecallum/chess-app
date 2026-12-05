@@ -17,7 +17,7 @@ export function GameTimer({
   // Before GameState arrives, the clocks show with no time.
   if (!state) {
     return (
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid gap-2 min-[550px]:grid-cols-2">
         <PlayerClock label="White" running={false} />
         <PlayerClock label="Black" running={false} />
       </div>
@@ -25,7 +25,7 @@ export function GameTimer({
   }
 
   return (
-    <div className="grid grid-cols-2 gap-2">
+    <div className="grid gap-2 min-[550px]:grid-cols-2">
       <PlayerClock
         label={`White (${colour === "white" ? "you" : "opponent"})`}
         ms={timer.white.ms}
