@@ -67,17 +67,15 @@ function PlayerClock({
     <div
       className={`flex h-12 flex-col justify-center rounded-[4px] border px-3 min-[550px]:flex-row min-[550px]:items-center min-[550px]:justify-between ${running ? "bg-primary text-primary-foreground" : "bg-muted"}`}
     >
+      <p className="hidden text-sm font-semibold min-[550px]:block">{label}</p>
       <p
-        className="order-1 font-mono text-xl leading-6 tabular-nums min-[550px]:order-2 min-[550px]:text-2xl min-[550px]:leading-8"
+        className="font-mono text-xl leading-6 tabular-nums min-[550px]:text-2xl min-[550px]:leading-8"
         aria-live="off"
       >
         {ms === undefined ? "-:--" : formatTime(ms)}
       </p>
-      <p className="order-2 text-xs font-semibold leading-4 min-[550px]:hidden">
+      <p className="text-xs font-semibold leading-4 min-[550px]:hidden">
         {shortLabel}
-      </p>
-      <p className="hidden text-sm font-semibold min-[550px]:order-1 min-[550px]:block">
-        {label}
       </p>
     </div>
   );
