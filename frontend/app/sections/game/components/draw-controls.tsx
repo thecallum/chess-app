@@ -41,7 +41,7 @@ export function DrawControls({
     <div
       role="group"
       aria-label="Draw offer"
-      className="flex flex-wrap items-center gap-3 rounded-xl border p-3"
+      className="flex flex-wrap items-center gap-3"
     >
       {canOffer && (
         <Button size="lg" className="h-12 px-4" onClick={onOffer}>

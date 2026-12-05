@@ -14,7 +14,7 @@ export function GameTimer({
 }) {
   const timer = useTimer(state, onTimeUp);
 
-  // Before the game loads, the clocks show with no time, so the layout is already in place.
+  // Before GameState arrives, the clocks show with no time.
   if (!state) {
     return (
       <div className="grid grid-cols-2 gap-2">
@@ -53,7 +53,7 @@ function PlayerClock({
 }) {
   return (
     <div
-      className={`flex h-12 items-center justify-between rounded-xl border px-3 ${running ? "bg-primary text-primary-foreground" : "bg-muted"}`}
+      className={`flex h-12 items-center justify-between rounded-[4px] border px-3 ${running ? "bg-primary text-primary-foreground" : "bg-muted"}`}
     >
       <p className="text-sm font-semibold">{label}</p>
       <p className="font-mono text-2xl tabular-nums" aria-live="off">

@@ -22,11 +22,11 @@ export function GameStatusBar({
   winner: Colour | null;
 }) {
   return (
-    <header className="flex flex-col justify-center gap-1 text-center">
-      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+    <header className="flex min-w-0 flex-col justify-center">
+      <h1 className="text-base font-semibold tracking-tight sm:text-lg">
         {headingText(status, turn === colour)}
       </h1>
-      <p className="text-sm text-muted-foreground">
+      <p className="text-xs text-muted-foreground sm:text-sm">
         {status === "completed"
           ? gameCompletedMessage(winner, colour, result)
           : gameInProgressMessage(colour, inCheck)}

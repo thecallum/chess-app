@@ -1,26 +1,28 @@
-import type { Game } from "~/lib/api";
+import { LoaderCircle } from "lucide-react";
 import { ChessBoard } from "./chess-board";
 import { ConnectionMenu } from "./connection-menu";
+import { GameNotFound } from "./game-not-found";
 import { DrawControls } from "./draw-controls";
-import { BoardSlot, GameActions, GameGrid } from "./game-grid";
-import { emptyBoard } from "./game-skeleton";
 import { GameOverMenu } from "./game-over-menu";
 import { GameStatusBar } from "./game-status-bar";
 import { GameTimer } from "./game-timer";
 import { ResignButton } from "./resign-button";
 import { WaitingForOpponent } from "./waiting-for-opponent";
 import type { GameSession } from "../hooks/use-game-session";
+import { useGameQuery } from "../hooks/use-game-query";
 import { useLiveGame } from "../hooks/use-live-game";
 
-// The game being played, driven by useLiveGame.
+const emptyBoard = "8/8/8/8/8/8/8/8 w - - 0 1";
+
+// Loads the game named in the URL and shows it, driven by useLiveGame.
 export function LiveGame({
-  game,
+  gameId,
   session,
 }: {
-  game: Game;
+  gameId: string | undefined;
   session: GameSession;
 }) {
-  const { colour } = game;
+  const { data: game, isError } = useGameQuery(gameId);
 
   const {
     state,
@@ -43,53 +45,79 @@ export function LiveGame({
     withdrawDraw,
   } = useLiveGame(game, session);
 
+  if (isError) return <GameNotFound />;
+
+  // Not known until the game loads. Until then the board shows from white's side.
+  const colour = game?.colour ?? "white";
+
   return (
     <>
-      {/* The status from the page load until the state arrives, so the invite
-          panel shows straight away and goes when the opponent joins. */}
-      {(optimisticState?.status ?? game.status) === "waiting" && (
-        <WaitingForOpponent game={game} />
+      {/* The status from the page load until the hub sends its own, so the
+          invite panel shows straight away and goes when the opponent joins. */}
+      {(optimisticState?.status ?? game?.status) === "waiting" && (
+        <WaitingForOpponent game={game!} />
       )}
-      <GameGrid>
-        {/* While waiting, the invite panel above is the page heading. */}
-        {optimisticState && optimisticState.status !== "waiting" ? (
-          <GameStatusBar
-            status={optimisticState.status}
-            turn={turn}
-            colour={colour}
-            inCheck={inCheck}
-            result={optimisticState.result}
-            winner={optimisticState.winner}
-          />
-        ) : (
-          <div />
-        )}
+      <div className="mx-auto grid w-full max-w-[calc(100dvh-18rem)] grid-rows-[auto_auto] gap-2 sm:max-w-[calc(100dvh-19.5rem)]">
         <div className="flex flex-col gap-2">
           <GameTimer state={state} colour={colour} onTimeUp={confirmGameEnd} />
-          <GameActions>
-            {canResign && <ResignButton onResign={resign} />}
-            <DrawControls
-              canOffer={canOfferDraw}
-              canWithdraw={canWithdrawDraw}
-              canRespond={canRespondToDraw}
-              wasDeclined={drawWasDeclined}
-              onOffer={offerDraw}
-              onWithdraw={withdrawDraw}
-              onAccept={acceptDraw}
-              onReject={rejectDraw}
-            />
-          </GameActions>
+          {/* Keeps its height after the game ends, so the board doesn't move. */}
+          <div className="flex min-h-12 flex-wrap items-center justify-between gap-2 rounded-[4px] border p-3">
+            {/* While waiting, the invite panel above is the page heading. */}
+            {optimisticState && optimisticState.status !== "waiting" ? (
+              <GameStatusBar
+                status={optimisticState.status}
+                turn={turn}
+                colour={colour}
+                inCheck={inCheck}
+                result={optimisticState.result}
+                winner={optimisticState.winner}
+              />
+            ) : (
+              <div />
+            )}
+            <div
+              role="toolbar"
+              aria-label="Game actions"
+              className="ml-auto flex flex-wrap items-center justify-end gap-3"
+            >
+              {(!optimisticState || canResign) && (
+                <ResignButton onResign={resign} />
+              )}
+              <DrawControls
+                canOffer={!optimisticState || canOfferDraw}
+                canWithdraw={canWithdrawDraw}
+                canRespond={canRespondToDraw}
+                wasDeclined={drawWasDeclined}
+                onOffer={offerDraw}
+                onWithdraw={withdrawDraw}
+                onAccept={acceptDraw}
+                onReject={rejectDraw}
+              />
+            </div>
+          </div>
         </div>
-        <BoardSlot>
+        <div className="relative aspect-square w-full">
           <ChessBoard
             title={`You are playing ${colour}`}
             gameState={optimisticState?.gameState ?? emptyBoard}
             orientation={colour}
-            boardIsActiveForPlayer={canMove}
+            boardIsActiveForPlayer={canMove ?? false}
             onMove={play}
           />
-        </BoardSlot>
-      </GameGrid>
+          {!optimisticState && (
+            <div
+              role="status"
+              className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-background/40"
+            >
+              <LoaderCircle
+                aria-hidden
+                className="size-10 animate-spin text-foreground"
+              />
+              <span className="text-sm font-semibold">Loading game</span>
+            </div>
+          )}
+        </div>
+      </div>
       {/* Fixed over the whole page, so it doesn't need to sit inside the board. */}
       {optimisticState?.status === "completed" && (
         <GameOverMenu

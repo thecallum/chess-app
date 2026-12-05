@@ -11,8 +11,9 @@ const applyMove = (gameState: string, intent: MoveIntent) => {
 };
 
 // The session is started by the caller, so it can connect before the game loads.
-export function useLiveGame(game: Game, session: GameSession) {
+export function useLiveGame(game: Game | undefined, session: GameSession) {
   const {
+    state,
     connectionStatus,
     move,
     resign,
@@ -23,8 +24,6 @@ export function useLiveGame(game: Game, session: GameSession) {
     confirmGameEnd,
   } = session;
 
-  const state = session.state;
-
   const [optimisticState, showMove] = useOptimistic(
     state,
     (current, gameState: string) => current && { ...current, gameState },
@@ -33,12 +32,12 @@ export function useLiveGame(game: Game, session: GameSession) {
   const position = new Chess(optimisticState?.gameState);
   const turn: Colour = position.turn() === "w" ? "white" : "black";
   const canMove =
-    turn === game.colour && optimisticState?.status === "in_progress";
+    turn === game?.colour && optimisticState?.status === "in_progress";
 
   const isInProgress = optimisticState?.status === "in_progress";
   const drawOffer = optimisticState?.drawOffer;
   const offerPending = drawOffer?.status === "offered";
-  const offeredByMe = offerPending && drawOffer.offeredBy === game.colour;
+  const offeredByMe = offerPending && drawOffer.offeredBy === game?.colour;
 
   function play(intent: MoveIntent) {
     if (!state) return;
@@ -65,7 +64,7 @@ export function useLiveGame(game: Game, session: GameSession) {
     drawWasDeclined:
       isInProgress &&
       drawOffer?.status === "rejected" &&
-      drawOffer.offeredBy === game.colour,
+      drawOffer.offeredBy === game?.colour,
     play,
     resign,
     offerDraw,
