@@ -97,6 +97,7 @@ export function LiveGame({
             gameState={optimisticState?.gameState ?? emptyBoard}
             orientation={colour}
             boardIsActiveForPlayer={canMove ?? false}
+            showNotation={game !== undefined}
             onMove={play}
           />
           {!optimisticState && (
