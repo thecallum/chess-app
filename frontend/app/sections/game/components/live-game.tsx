@@ -4,6 +4,7 @@ import { ChessBoard } from "./chess-board";
 import { ConnectionMenu } from "./connection-menu";
 import { DrawControls } from "./draw-controls";
 import { GameOverMenu } from "./game-over-menu";
+import { GameMenu } from "./game-menu";
 import { GameStatusBar } from "./game-status-bar";
 import { GameTimer } from "./game-timer";
 import { ResignButton } from "./resign-button";
@@ -60,7 +61,7 @@ export function LiveGame({
             onTimeUp={confirmGameEnd}
           />
           {/* Keeps its height after the game ends, so the board doesn't move. */}
-          <div className="flex min-h-12 flex-col items-start gap-2 rounded-[4px] border p-3 min-[550px]:flex-row min-[550px]:flex-wrap min-[550px]:items-center min-[550px]:justify-between">
+          <div className="flex min-h-12 flex-wrap items-center justify-between gap-2 rounded-[4px] border p-3">
             {/* While waiting, the invite panel above is the page heading. Shown
                 only once the game has loaded, as "your move" needs the colour. */}
             {game && optimisticState && optimisticState.status !== "waiting" ? (
@@ -73,12 +74,12 @@ export function LiveGame({
                 winner={optimisticState.winner}
               />
             ) : (
-              <div className="hidden min-[550px]:block" />
+              <div />
             )}
             <div
               role="toolbar"
               aria-label="Game actions"
-              className="flex flex-wrap items-center gap-3 min-[550px]:ml-auto min-[550px]:justify-end"
+              className="ml-auto hidden flex-wrap items-center justify-end gap-3 min-[550px]:flex"
             >
               {(!optimisticState || canResign) && (
                 <ResignButton onResign={resign} />
@@ -94,6 +95,17 @@ export function LiveGame({
                 onReject={rejectDraw}
               />
             </div>
+            <GameMenu
+              canResign={!optimisticState || canResign}
+              canOffer={!optimisticState || canOfferDraw}
+              canWithdraw={canWithdrawDraw}
+              canRespond={canRespondToDraw}
+              onResign={resign}
+              onOffer={offerDraw}
+              onWithdraw={withdrawDraw}
+              onAccept={acceptDraw}
+              onReject={rejectDraw}
+            />
           </div>
         </div>
         <div className="relative aspect-square w-full">
