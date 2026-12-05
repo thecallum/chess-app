@@ -73,7 +73,7 @@ function PlayerClock({
       >
         {ms === undefined ? "-:--" : formatTime(ms)}
       </p>
-      <p className="text-xs font-semibold leading-4 min-[550px]:hidden">
+      <p className="order-2 text-xs font-semibold leading-4 min-[550px]:hidden">
         {shortLabel}
       </p>
       <p className="hidden text-sm font-semibold min-[550px]:order-1 min-[550px]:block">
