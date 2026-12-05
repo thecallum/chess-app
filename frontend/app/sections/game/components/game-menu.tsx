@@ -62,7 +62,7 @@ export function GameMenu({
         </p>
       )}
       {view === "menu" && (
-        <MenuDialog labelledBy="game-menu">
+        <MenuDialog labelledBy="game-menu" onDismiss={close}>
           <h2 id="game-menu" className="text-2xl font-semibold tracking-tight">
             Game menu
           </h2>
@@ -110,7 +110,7 @@ export function GameMenu({
         </MenuDialog>
       )}
       {view === "resign" && (
-        <MenuDialog labelledBy="menu-resign">
+        <MenuDialog labelledBy="menu-resign" onDismiss={close}>
           <h2
             id="menu-resign"
             className="text-2xl font-semibold tracking-tight"
@@ -141,7 +141,7 @@ export function GameMenu({
         </MenuDialog>
       )}
       {view === "draw-offer" && (
-        <MenuDialog labelledBy="menu-draw-offer">
+        <MenuDialog labelledBy="menu-draw-offer" onDismiss={close}>
           <h2
             id="menu-draw-offer"
             className="text-2xl font-semibold tracking-tight"

@@ -21,7 +21,7 @@ export function GameOverMenu({
   if (closed) return null;
 
   return (
-    <MenuDialog labelledBy="game-over">
+    <MenuDialog labelledBy="game-over" onDismiss={() => setClosed(true)}>
       <h2 id="game-over" className="text-2xl font-semibold tracking-tight">
         Game over
       </h2>

@@ -2,14 +2,22 @@ import type { ReactNode } from "react";
 
 export function MenuDialog({
   labelledBy,
+  onDismiss,
   children,
 }: {
   labelledBy: string;
+  // Called when the backdrop is clicked. Leave out for a dialog that can't be dismissed.
+  onDismiss?: () => void;
   children: ReactNode;
 }) {
   return (
     // z-[60] puts it above the sticky site header (z-50).
-    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
+    <div
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onDismiss?.();
+      }}
+    >
       <section
         role="dialog"
         aria-modal="true"

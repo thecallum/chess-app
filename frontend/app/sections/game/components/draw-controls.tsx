@@ -66,7 +66,7 @@ export function DrawControls({
         {text}
       </p>
       {canRespond && viewing && (
-        <MenuDialog labelledBy="draw-offer">
+        <MenuDialog labelledBy="draw-offer" onDismiss={() => setViewing(false)}>
           <h2 id="draw-offer" className="text-2xl font-semibold tracking-tight">
             Draw offered
           </h2>
