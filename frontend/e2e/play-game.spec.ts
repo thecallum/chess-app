@@ -246,7 +246,11 @@ test("a draw offer appears for the opponent and disappears when withdrawn", asyn
 
   // White proposes, and black sees the offer.
   await proposeDraw(white);
-  await expect(white.getByText("You proposed a draw")).toBeVisible();
+  await expect(
+    white
+      .getByRole("group", { name: "Draw offer" })
+      .getByText("You proposed a draw"),
+  ).toBeVisible();
   await expect(viewOffer(black)).toBeVisible();
 
   // White withdraws, and the offer goes from black's screen.

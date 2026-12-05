@@ -18,7 +18,7 @@ export function Hero() {
             "h-12 w-full px-6 text-base sm:h-11 sm:w-auto sm:self-start",
         })}
       >
-        Start a game
+        Play now
       </Link>
     </section>
   );

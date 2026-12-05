@@ -16,7 +16,7 @@ export function ResignButton({ onResign }: { onResign: () => void }) {
         Resign
       </Button>
       {confirming && (
-        <MenuDialog labelledBy="resign">
+        <MenuDialog labelledBy="resign" onDismiss={() => setConfirming(false)}>
           <h2 id="resign" className="text-2xl font-semibold tracking-tight">
             Resign game?
           </h2>

@@ -17,7 +17,7 @@ describe("Home", () => {
     renderHome();
 
     // Act
-    const startButton = screen.getByRole("link", { name: /start a game/i });
+    const startButton = screen.getByRole("link", { name: /^play now$/i });
 
     // Assert
     expect(startButton).toHaveAttribute("href", "/play/setup");

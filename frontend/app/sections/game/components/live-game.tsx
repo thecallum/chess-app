@@ -4,6 +4,7 @@ import { ChessBoard } from "./chess-board";
 import { ConnectionMenu } from "./connection-menu";
 import { DrawControls } from "./draw-controls";
 import { GameOverMenu } from "./game-over-menu";
+import { GameMenu } from "./game-menu";
 import { GameStatusBar } from "./game-status-bar";
 import { GameTimer } from "./game-timer";
 import { ResignButton } from "./resign-button";
@@ -78,7 +79,7 @@ export function LiveGame({
             <div
               role="toolbar"
               aria-label="Game actions"
-              className="ml-auto flex flex-wrap items-center justify-end gap-3"
+              className="ml-auto hidden flex-wrap items-center justify-end gap-3 min-[550px]:flex"
             >
               {(!optimisticState || canResign) && (
                 <ResignButton onResign={resign} />
@@ -94,6 +95,17 @@ export function LiveGame({
                 onReject={rejectDraw}
               />
             </div>
+            <GameMenu
+              canResign={!optimisticState || canResign}
+              canOffer={!optimisticState || canOfferDraw}
+              canWithdraw={canWithdrawDraw}
+              canRespond={canRespondToDraw}
+              onResign={resign}
+              onOffer={offerDraw}
+              onWithdraw={withdrawDraw}
+              onAccept={acceptDraw}
+              onReject={rejectDraw}
+            />
           </div>
         </div>
         <div className="relative aspect-square w-full">
