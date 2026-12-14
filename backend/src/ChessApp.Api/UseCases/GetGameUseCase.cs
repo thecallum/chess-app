@@ -6,6 +6,8 @@ namespace ChessApp.Api.UseCases;
 
 public enum GetGameError { NotFound, AccessDenied }
 
+// Random change
+
 public sealed record GetGameResult(Game? Game, GetGameError? Error);
 
 public sealed class GetGameUseCase(IGamesGateway games) : IGetGameUseCase
