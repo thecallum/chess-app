@@ -52,11 +52,17 @@ Decide and add only what the next steps need:
 
 ## 6. Extras in scope (later PRs)
 - [ ] Resign
-- [ ] Draw offers (`game_draw_offer`, one pending at a time)
+- [x] Invite link: `/play/join/:code` joins and redirects, copy-link button on the waiting screen
+- [ ] Draw offers (`game_draw_offer`, one pending at a time). Backend done, frontend to do
 - [ ] Rematch (`game_rematch_offer`)
 - [ ] Sound and browser notification on your turn
 - [ ] Basic in-game chat (listed as out of scope in [architecture.md](architecture.md), so update that when it's built)
 - [ ] Replay: step back and forward through the move history in the game UI
+
+## Parked: block joining the queue while in an active game
+- [ ] Reject `JoinQueue` with `already_in_game` if the player has an active game (see the queue decision in [architecture.md](architecture.md)). Do these first:
+  - [ ] Automatic cleanup of abandoned games (section 5), so a stuck game can't lock a player out of the queue
+  - [ ] A way for a player to view the games they're already in
 
 ## 7. Quality and hosting
 - [ ] Tests for use cases and the move flow, with the SignalR client mocked
