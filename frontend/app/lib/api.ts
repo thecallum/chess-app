@@ -9,6 +9,18 @@ export type Game = {
   status: GameStatus;
 };
 
+// One line in the player's list of games. No board state.
+export type GameSummary = {
+  gameId: string;
+  colour: Colour;
+  status: GameStatus;
+  result: string | null;
+  winner: Colour | null;
+  isMyTurn: boolean;
+  createdAt: string;
+  completedAt: string | null;
+};
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,

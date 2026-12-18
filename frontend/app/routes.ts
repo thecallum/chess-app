@@ -18,6 +18,7 @@ export default [
     ),
     route("play/setup/play-online", "routes/play.setup.play-online.tsx"),
     route("play/join/:code", "routes/play.join.tsx"),
+    route("play/games", "routes/play.games.tsx"),
   ]),
   route("play/games/:gameId", "routes/play.game.tsx"),
 ] satisfies RouteConfig;

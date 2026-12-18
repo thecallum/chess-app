@@ -1,3 +1,4 @@
+import { ActiveGamesMessage } from "~/sections/my-games/components/active-games-message";
 import { ModeButton } from "~/sections/setup/components/mode-button";
 import { SetupCard } from "~/sections/setup/components/setup-card";
 import { modes } from "~/sections/setup/modes";
@@ -13,6 +14,7 @@ export default function PlaySetup() {
       <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
         Play
       </h1>
+      <ActiveGamesMessage />
       <div className="flex flex-col gap-3">
         {modes
           .filter((option) => option.enabled)

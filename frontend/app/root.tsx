@@ -15,6 +15,7 @@ import instrumentSerifItalic from "@fontsource/instrument-serif/files/instrument
 import jetbrainsMono from "@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2?url";
 import manrope from "@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url";
 import { Header } from "./components/header";
+import { ActiveGamesNotices } from "./sections/my-games/components/active-games-notices";
 import type { Route } from "./+types/root";
 import "./app.css";
 
@@ -56,6 +57,7 @@ export default function App() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <ActiveGamesNotices />
       <Outlet />
     </QueryClientProvider>
   );
