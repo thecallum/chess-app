@@ -44,9 +44,6 @@ app.UseForwardedHeaders();
 if (app.Configuration.GetValue("Scheduler:Enabled", true))
 {
     // PreventOverlapping: if a run is still going when the next is due, that next run is skipped.
-    // The match job's When check reads memory only, so an idle queue doesn't wake the database.
-    var queuePresence = app.Services.GetRequiredService<IQueuePresence>();
-
     app.Services.UseScheduler(scheduler =>
     {
         scheduler.Schedule<EndTimedOutGamesJob>()
@@ -55,7 +52,6 @@ if (app.Configuration.GetValue("Scheduler:Enabled", true))
 
         scheduler.Schedule<MatchQueuedPlayersJob>()
             .EveryFiveSeconds()
-            .When(() => Task.FromResult(queuePresence.CanMatch))
             .PreventOverlapping(nameof(MatchQueuedPlayersJob));
     });
 }

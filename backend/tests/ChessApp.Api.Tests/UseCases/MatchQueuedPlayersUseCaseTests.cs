@@ -11,12 +11,14 @@ public class MatchQueuedPlayersUseCaseTests
     private readonly Mock<IQueueGateway> _queue = new();
     private readonly Mock<IChessEngine> _chessEngine = new();
     private readonly Mock<IQueueNotifier> _queueNotifier = new();
+    private readonly Mock<IQueuePresence> _queuePresence = new();
     private readonly Mock<ILogger<MatchQueuedPlayersUseCase>> _logger = new();
 
-    private MatchQueuedPlayersUseCase NewUseCase()
+    private MatchQueuedPlayersUseCase NewMatchQueuedPlayersUseCase()
     {
         _chessEngine.Setup(e => e.InitGame()).Returns("start-position");
-        return new(_queue.Object, _chessEngine.Object, _queueNotifier.Object, _logger.Object);
+        _queuePresence.Setup(p => p.CanMatch).Returns(true);
+        return new(_queue.Object, _chessEngine.Object, _queueNotifier.Object, _queuePresence.Object, _logger.Object);
     }
 
     private void SetupWaiting(params Guid[] playerIds) =>
@@ -38,6 +40,53 @@ public class MatchQueuedPlayersUseCaseTests
         _queueNotifier.Verify(n => n.SendQueueUpdatedAsync(It.IsAny<int>()), Times.Never);
     }
 
+    // When too few players are waiting
+
+    [Fact]
+    public async Task Execute_WhenCannotMatch_ReturnsZero()
+    {
+        // Arrange
+        var useCase = NewMatchQueuedPlayersUseCase();
+        _queuePresence.Setup(p => p.CanMatch).Returns(false);
+
+        // Act
+        var matchedCount = await useCase.ExecuteAsync();
+
+        // Assert
+        Assert.Equal(0, matchedCount);
+        _queue.Verify(q => q.GetWaitingPlayerIdsAsync(), Times.Never);
+    }
+
+    [Fact]
+    public async Task Execute_WhenCanMatch_ReadsTheQueue()
+    {
+        // Arrange
+        SetupWaiting();
+
+        // Act
+        await NewMatchQueuedPlayersUseCase().ExecuteAsync();
+
+        // Assert
+        _queue.Verify(q => q.GetWaitingPlayerIdsAsync(), Times.Once);
+    }
+
+    [Fact]
+    public async Task Execute_WhenPlayersAreMatched_RemovesThemFromPresence()
+    {
+        // Arrange
+        var first = Guid.NewGuid();
+        var second = Guid.NewGuid();
+        SetupWaiting(first, second);
+        SetupMatchesSucceed();
+
+        // Act
+        await NewMatchQueuedPlayersUseCase().ExecuteAsync();
+
+        // Assert
+        _queuePresence.Verify(p => p.Remove(first), Times.Once);
+        _queuePresence.Verify(p => p.Remove(second), Times.Once);
+    }
+
     // When the queue is empty
 
     [Fact]
@@ -47,7 +96,7 @@ public class MatchQueuedPlayersUseCaseTests
         SetupWaiting();
 
         // Act
-        var matchedCount = await NewUseCase().ExecuteAsync();
+        var matchedCount = await NewMatchQueuedPlayersUseCase().ExecuteAsync();
 
         // Assert
         Assert.Equal(0, matchedCount);
@@ -61,7 +110,7 @@ public class MatchQueuedPlayersUseCaseTests
         SetupWaiting();
 
         // Act
-        await NewUseCase().ExecuteAsync();
+        await NewMatchQueuedPlayersUseCase().ExecuteAsync();
 
         // Assert
         VerifyNoNotifications();
@@ -76,7 +125,7 @@ public class MatchQueuedPlayersUseCaseTests
         SetupWaiting(Guid.NewGuid());
 
         // Act
-        var matchedCount = await NewUseCase().ExecuteAsync();
+        var matchedCount = await NewMatchQueuedPlayersUseCase().ExecuteAsync();
 
         // Assert
         Assert.Equal(0, matchedCount);
@@ -90,7 +139,7 @@ public class MatchQueuedPlayersUseCaseTests
         SetupWaiting(Guid.NewGuid());
 
         // Act
-        await NewUseCase().ExecuteAsync();
+        await NewMatchQueuedPlayersUseCase().ExecuteAsync();
 
         // Assert: nothing changed, so there is nothing to tell anyone.
         VerifyNoNotifications();
@@ -110,7 +159,7 @@ public class MatchQueuedPlayersUseCaseTests
         // Act
         for (var i = 0; i < 100; i++)
         {
-            await NewUseCase().ExecuteAsync();
+            await NewMatchQueuedPlayersUseCase().ExecuteAsync();
         }
 
         // Assert: each game seats both players on opposite colours, and each player got white
@@ -134,7 +183,7 @@ public class MatchQueuedPlayersUseCaseTests
         _queue.Setup(q => q.CreateMatchAsync(It.IsAny<Game>())).ReturnsAsync(false);
 
         // Act
-        var matchedCount = await NewUseCase().ExecuteAsync();
+        var matchedCount = await NewMatchQueuedPlayersUseCase().ExecuteAsync();
 
         // Assert
         Assert.Equal(0, matchedCount);
@@ -148,7 +197,7 @@ public class MatchQueuedPlayersUseCaseTests
         _queue.Setup(q => q.CreateMatchAsync(It.IsAny<Game>())).ReturnsAsync(false);
 
         // Act
-        await NewUseCase().ExecuteAsync();
+        await NewMatchQueuedPlayersUseCase().ExecuteAsync();
 
         // Assert
         VerifyNoNotifications();
@@ -166,7 +215,7 @@ public class MatchQueuedPlayersUseCaseTests
         var games = SetupMatchesSucceed();
 
         // Act
-        var matchedCount = await NewUseCase().ExecuteAsync();
+        var matchedCount = await NewMatchQueuedPlayersUseCase().ExecuteAsync();
 
         // Assert
         Assert.Equal(1, matchedCount);
@@ -193,7 +242,7 @@ public class MatchQueuedPlayersUseCaseTests
             });
 
         // Act
-        var matchedCount = await NewUseCase().ExecuteAsync();
+        var matchedCount = await NewMatchQueuedPlayersUseCase().ExecuteAsync();
 
         // Assert: both pairs were tried, and only the second was told.
         Assert.Equal(1, matchedCount);
@@ -221,7 +270,7 @@ public class MatchQueuedPlayersUseCaseTests
             });
 
         // Act
-        var matchedCount = await NewUseCase().ExecuteAsync();
+        var matchedCount = await NewMatchQueuedPlayersUseCase().ExecuteAsync();
 
         // Assert: the error is logged, and the second pair is still matched and told.
         Assert.Equal(1, matchedCount);
@@ -250,7 +299,7 @@ public class MatchQueuedPlayersUseCaseTests
         var games = SetupMatchesSucceed();
 
         // Act
-        var matchedCount = await NewUseCase().ExecuteAsync();
+        var matchedCount = await NewMatchQueuedPlayersUseCase().ExecuteAsync();
 
         // Assert: one game for the first two, and nothing for the last.
         Assert.Equal(1, matchedCount);

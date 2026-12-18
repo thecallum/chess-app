@@ -12,22 +12,32 @@ public sealed class MatchQueuedPlayersUseCase : IMatchQueuedPlayersUseCase
     private readonly IQueueGateway _queue;
     private readonly IChessEngine _chessEngine;
     private readonly IQueueNotifier _queueNotifier;
+    private readonly IQueuePresence _queuePresence;
     private readonly ILogger<MatchQueuedPlayersUseCase> _logger;
 
     public MatchQueuedPlayersUseCase(
         IQueueGateway queue,
         IChessEngine chessEngine,
         IQueueNotifier queueNotifier,
+        IQueuePresence queuePresence,
         ILogger<MatchQueuedPlayersUseCase> logger)
     {
         _queue = queue;
         _chessEngine = chessEngine;
         _queueNotifier = queueNotifier;
+        _queuePresence = queuePresence;
         _logger = logger;
     }
 
     public async Task<int> ExecuteAsync()
     {
+        // Nobody to pair, so don't read the database. This lets an idle queue leave it asleep.
+        if (!_queuePresence.CanMatch)
+        {
+            _logger.LogDebug("Skipping matchmaking, fewer than two players are waiting");
+            return 0;
+        }
+
         var playerIds = await _queue.GetWaitingPlayerIdsAsync();
 
         var matchedCount = 0;
@@ -72,6 +82,9 @@ public sealed class MatchQueuedPlayersUseCase : IMatchQueuedPlayersUseCase
 
         // False means a player left after the queue was read.
         if (!await _queue.CreateMatchAsync(game)) return false;
+
+        _queuePresence.Remove(first);
+        _queuePresence.Remove(second);
 
         // The game is committed, so a failed send isn't retried. A client that missed it finds the
         // game by checking for an active game when it reconnects.
