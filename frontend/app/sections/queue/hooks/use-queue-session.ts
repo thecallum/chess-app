@@ -10,6 +10,8 @@ export type QueueStatus = "connecting" | "idle" | "searching" | "disconnected";
 
 const joinErrors: Record<string, string> = {
   already_queued: "You're already searching in another tab.",
+  already_in_game:
+    "You're already in a game. Finish it before searching for a new one.",
 };
 
 export function useQueueSession() {
