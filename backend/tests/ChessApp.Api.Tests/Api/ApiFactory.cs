@@ -9,6 +9,8 @@ namespace ChessApp.Api.Tests.Api;
 // Starts the real API in-process, pointed at the test Postgres container.
 public sealed class ApiFactory : WebApplicationFactory<Program>
 {
+    public const string AllowedOrigin = "http://test-origin";
+
     private readonly string _connectionString;
 
     public ApiFactory(string connectionString)
@@ -21,6 +23,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("ConnectionStrings:Default", _connectionString);
         // So a scheduled run can't change a game mid-test.
         builder.UseSetting("Scheduler:Enabled", "false");
+        builder.UseSetting("AllowedOrigins:0", AllowedOrigin);
     }
 
     // A client with its own cookie jar, so each one acts as a separate player.
@@ -54,13 +57,14 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     // A connection to the game hub as the player with this cookie, or as nobody if it's
     // null. It goes through the in-process test server, using long polling: the hub,
     // auth and routing are the same as over WebSockets, only the transport differs.
-    public HubConnection NewHubConnection(string? cookie)
+    public HubConnection NewHubConnection(string? cookie, string origin = AllowedOrigin)
     {
         return new HubConnectionBuilder()
             .WithUrl(new Uri(Server.BaseAddress, "api/hubs/game"), options =>
             {
                 options.HttpMessageHandlerFactory = _ => Server.CreateHandler();
                 options.Transports = HttpTransportType.LongPolling;
+                options.Headers["Origin"] = origin;
                 if (cookie is not null) options.Headers["Cookie"] = cookie;
             })
             .Build();

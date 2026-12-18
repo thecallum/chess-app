@@ -58,6 +58,7 @@ if (app.Configuration.GetValue("Scheduler:Enabled", true))
 
 app.UseNoStore();
 app.UseCsrfProtection();
+app.UseOriginCheck();
 
 app.UseAuthentication();
 app.UseAuthorization();
