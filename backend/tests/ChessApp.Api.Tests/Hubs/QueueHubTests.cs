@@ -103,6 +103,19 @@ public class QueueHubTests
         Assert.Equal("already_queued", exception.Message);
     }
 
+    [Fact]
+    public async Task JoinQueue_WhenAlreadyInGame_ThrowsAlreadyInGame()
+    {
+        // Arrange
+        _joinQueueUseCase.Setup(u => u.ExecuteAsync(_playerId)).ReturnsAsync(JoinQueueError.AlreadyInGame);
+
+        // Act
+        var exception = await Assert.ThrowsAsync<HubException>(() => NewHub().JoinQueue());
+
+        // Assert
+        Assert.Equal("already_in_game", exception.Message);
+    }
+
     // LeaveQueue
 
     [Fact]

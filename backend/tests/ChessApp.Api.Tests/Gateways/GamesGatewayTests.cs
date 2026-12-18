@@ -614,4 +614,58 @@ public class GamesGatewayTests : IAsyncLifetime
         Assert.Equal(status, stored.Status);
         Assert.Null(stored.Result);
     }
+
+    // HasActiveGameAsync
+
+    private async Task<Game> CreateGameForPlayerAsync(Guid playerId, GameStatus status, DateTime? completedAt = null)
+    {
+        var game = new Game(playerId, PieceColour.White, Guid.NewGuid().ToString("N"))
+        {
+            Status = status,
+            CompletedAt = completedAt,
+        };
+        await NewGateway().CreateGameAsync(game);
+        return game;
+    }
+
+    [Fact]
+    public async Task HasActiveGame_WhenPlayerIsInNoGame_ReturnsFalse()
+    {
+        // Arrange: a game that belongs to someone else.
+        await CreateGameForPlayerAsync(Guid.NewGuid(), GameStatus.InProgress);
+
+        // Act
+        var hasActiveGame = await NewGateway().HasActiveGameAsync(Guid.NewGuid());
+
+        // Assert
+        Assert.False(hasActiveGame);
+    }
+
+    [Fact]
+    public async Task HasActiveGame_WhenPlayerIsInAnInProgressGame_ReturnsTrue()
+    {
+        // Arrange
+        var playerId = Guid.NewGuid();
+        await CreateGameForPlayerAsync(playerId, GameStatus.InProgress);
+
+        // Act
+        var hasActiveGame = await NewGateway().HasActiveGameAsync(playerId);
+
+        // Assert
+        Assert.True(hasActiveGame);
+    }
+
+    [Fact]
+    public async Task HasActiveGame_WhenPlayerIsInACompletedGame_ReturnsFalse()
+    {
+        // Arrange
+        var playerId = Guid.NewGuid();
+        await CreateGameForPlayerAsync(playerId, GameStatus.Completed, completedAt: DateTime.UtcNow);
+
+        // Act
+        var hasActiveGame = await NewGateway().HasActiveGameAsync(playerId);
+
+        // Assert
+        Assert.False(hasActiveGame);
+    }
 }

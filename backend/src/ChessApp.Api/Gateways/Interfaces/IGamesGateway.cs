@@ -15,6 +15,12 @@ public interface IGamesGateway
     Task<Game?> GetGameByIdAsync(Guid id);
 
     /// <summary>
+    /// True if the player is seated in a game that has both players and isn't completed, so one
+    /// waiting for a first move or in progress. A game still waiting for an opponent doesn't count.
+    /// </summary>
+    Task<bool> HasActiveGameAsync(Guid playerId);
+
+    /// <summary>
     /// Ids of active games where the player to move ran out of time more than
     /// <paramref name="offset"/> ago.
     /// </summary>

@@ -61,6 +61,14 @@ public sealed class GamesGateway : IGamesGateway
             .ToListAsync();
     }
 
+    public Task<bool> HasActiveGameAsync(Guid playerId)
+    {
+        return _db.Games.AsNoTracking()
+            .AnyAsync(g => (g.WhiteClientId == playerId || g.BlackClientId == playerId)
+                && (g.Status == GameStatus.WaitingForFirstMove || g.Status == GameStatus.InProgress)
+                && g.CompletedAt == null);
+    }
+
     public Task<List<Guid>> GetStaleGameIdsAsync(TimeSpan maxAge)
     {
         var cutoff = _timeProvider.GetUtcNow().UtcDateTime - maxAge;
