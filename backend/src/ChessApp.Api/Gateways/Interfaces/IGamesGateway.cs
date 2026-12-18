@@ -21,6 +21,12 @@ public interface IGamesGateway
     Task<bool> HasActiveGameAsync(Guid playerId);
 
     /// <summary>
+    /// Up to <paramref name="limit"/> games the player is seated in that aren't completed, newest
+    /// first. That includes games still waiting for an opponent.
+    /// </summary>
+    Task<List<Game>> GetGamesForPlayerAsync(Guid playerId, int limit);
+
+    /// <summary>
     /// Ids of active games where the player to move ran out of time more than
     /// <paramref name="offset"/> ago.
     /// </summary>

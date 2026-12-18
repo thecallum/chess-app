@@ -16,10 +16,11 @@ public class GamesControllerTests
     private readonly Mock<ICreateGameUseCase> _createGame = new();
     private readonly Mock<IJoinGameUseCase> _joinGame = new();
     private readonly Mock<IGetGameUseCase> _getGame = new();
+    private readonly Mock<IGetMyGamesUseCase> _getMyGames = new();
     private readonly Guid _playerId = Guid.NewGuid();
 
     // The controller reads the player's id from the signed-in user, so give it one.
-    private GamesController NewController() => new(_createGame.Object, _joinGame.Object, _getGame.Object)
+    private GamesController NewController() => new(_createGame.Object, _joinGame.Object, _getGame.Object, _getMyGames.Object)
     {
         ControllerContext = new ControllerContext
         {
@@ -54,6 +55,42 @@ public class GamesControllerTests
         Assert.Equal("ABC", response.Code);
         Assert.Equal("black", response.Colour);
         _createGame.Verify(u => u.ExecuteAsync(_playerId, ColourChoice.Black), Times.Once);
+    }
+
+    // List
+
+    [Fact]
+    public async Task List_WhenPlayerHasGames_ReturnsOkWithTheirGames()
+    {
+        // Arrange
+        var first = new Game(_playerId, PieceColour.White, "ABC");
+        var second = new Game(Guid.NewGuid(), PieceColour.White, "DEF") { BlackClientId = _playerId };
+        _getMyGames.Setup(u => u.ExecuteAsync(_playerId)).ReturnsAsync([first, second]);
+
+        // Act
+        var result = await NewController().List();
+
+        // Assert
+        var ok = Assert.IsType<OkObjectResult>(result);
+        var games = Assert.IsAssignableFrom<IEnumerable<GameSummaryResponse>>(ok.Value).ToList();
+        Assert.Equal([first.Id, second.Id], games.Select(g => g.GameId));
+        Assert.Equal(["white", "black"], games.Select(g => g.Colour));
+        _getMyGames.Verify(u => u.ExecuteAsync(_playerId), Times.Once);
+    }
+
+    [Fact]
+    public async Task List_WhenPlayerHasNoGames_ReturnsOkWithEmptyList()
+    {
+        // Arrange
+        _getMyGames.Setup(u => u.ExecuteAsync(_playerId)).ReturnsAsync([]);
+
+        // Act
+        var result = await NewController().List();
+
+        // Assert
+        var ok = Assert.IsType<OkObjectResult>(result);
+        var games = Assert.IsAssignableFrom<IEnumerable<GameSummaryResponse>>(ok.Value);
+        Assert.Empty(games);
     }
 
     // Get

@@ -45,6 +45,17 @@ public sealed class GamesGateway : IGamesGateway
         return game;
     }
 
+    public Task<List<Game>> GetGamesForPlayerAsync(Guid playerId, int limit)
+    {
+        return _db.Games.AsNoTracking()
+            .Where(g => (g.WhiteClientId == playerId || g.BlackClientId == playerId)
+                && g.Status != GameStatus.Completed
+                && g.CompletedAt == null)
+            .OrderByDescending(g => g.CreatedAt)
+            .Take(limit)
+            .ToListAsync();
+    }
+
     public Task<List<Guid>> GetTimedOutGameIdsAsync(TimeSpan offset)
     {
         var cutoff = _timeProvider.GetUtcNow().UtcDateTime - offset;

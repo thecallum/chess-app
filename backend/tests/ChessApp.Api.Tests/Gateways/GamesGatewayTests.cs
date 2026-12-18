@@ -668,4 +668,57 @@ public class GamesGatewayTests : IAsyncLifetime
         // Assert
         Assert.False(hasActiveGame);
     }
+
+    // GetGamesForPlayerAsync
+
+    [Fact]
+    public async Task GetGamesForPlayer_ReturnsTheActiveGamesAssignedToThePlayer()
+    {
+        // Arrange: one game with the player as white, one as black, and a game that is someone else's.
+        var playerId = Guid.NewGuid();
+        var asWhite = await CreateGameForPlayerAsync(playerId, GameStatus.InProgress);
+        var asBlack = new Game(Guid.NewGuid(), PieceColour.White, Guid.NewGuid().ToString("N"))
+        {
+            BlackClientId = playerId,
+            Status = GameStatus.WaitingForFirstMove,
+        };
+        await NewGateway().CreateGameAsync(asBlack);
+        await CreateGameForPlayerAsync(Guid.NewGuid(), GameStatus.InProgress);
+
+        // Act
+        var games = await NewGateway().GetGamesForPlayerAsync(playerId, 20);
+
+        // Assert
+        Assert.Equal(
+            new[] { asWhite.Id, asBlack.Id }.Order(),
+            games.Select(g => g.Id).Order());
+    }
+
+    [Fact]
+    public async Task GetGamesForPlayer_WhenPlayerHasNoGames_ReturnsEmptyList()
+    {
+        // Arrange: a game that belongs to someone else.
+        await CreateGameForPlayerAsync(Guid.NewGuid(), GameStatus.InProgress);
+
+        // Act
+        var games = await NewGateway().GetGamesForPlayerAsync(Guid.NewGuid(), 20);
+
+        // Assert
+        Assert.Empty(games);
+    }
+
+    [Fact]
+    public async Task GetGamesForPlayer_DoesNotReturnCompletedGames()
+    {
+        // Arrange: one game still going, and one that has finished.
+        var playerId = Guid.NewGuid();
+        var active = await CreateGameForPlayerAsync(playerId, GameStatus.InProgress);
+        await CreateGameForPlayerAsync(playerId, GameStatus.Completed, completedAt: DateTime.UtcNow);
+
+        // Act
+        var games = await NewGateway().GetGamesForPlayerAsync(playerId, 20);
+
+        // Assert
+        Assert.Equal([active.Id], games.Select(g => g.Id));
+    }
 }

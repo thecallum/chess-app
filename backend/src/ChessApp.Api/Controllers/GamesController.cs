@@ -20,12 +20,29 @@ public sealed class GamesController : ControllerBase
     private readonly ICreateGameUseCase _createGameUseCase;
     private readonly IJoinGameUseCase _joinGameUseCase;
     private readonly IGetGameUseCase _getGameUseCase;
+    private readonly IGetMyGamesUseCase _getMyGamesUseCase;
 
-    public GamesController(ICreateGameUseCase createGameUseCase, IJoinGameUseCase joinGameUseCase, IGetGameUseCase getGameUseCase)
+    public GamesController(
+        ICreateGameUseCase createGameUseCase,
+        IJoinGameUseCase joinGameUseCase,
+        IGetGameUseCase getGameUseCase,
+        IGetMyGamesUseCase getMyGamesUseCase)
     {
         _createGameUseCase = createGameUseCase;
         _joinGameUseCase = joinGameUseCase;
         _getGameUseCase = getGameUseCase;
+        _getMyGamesUseCase = getMyGamesUseCase;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> List()
+    {
+        var playerId = User.PlayerId();
+
+        var games = await _getMyGamesUseCase.ExecuteAsync(playerId);
+        var response = games.Select(game => GameSummaryResponseFactory.Create(game, playerId));
+
+        return Ok(response);
     }
 
     [HttpPost]

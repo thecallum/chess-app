@@ -113,8 +113,12 @@ namespace ChessApp.Api.Gateways.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("BlackClientId");
+
                     b.HasIndex("GameInviteCode")
                         .IsUnique();
+
+                    b.HasIndex("WhiteClientId");
 
                     b.ToTable("Games");
                 });

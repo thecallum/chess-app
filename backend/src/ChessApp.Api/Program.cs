@@ -94,6 +94,7 @@ static void RegisterUseCases(IServiceCollection services)
     services.AddScoped<ICreateGameUseCase, CreateGameUseCase>();
     services.AddScoped<IJoinGameUseCase, JoinGameUseCase>();
     services.AddScoped<IGetGameUseCase, GetGameUseCase>();
+    services.AddScoped<IGetMyGamesUseCase, GetMyGamesUseCase>();
     services.AddScoped<IConnectToGameUseCase, ConnectToGameUseCase>();
     services.AddScoped<ISendMoveUseCase, SendMoveUseCase>();
     services.AddScoped<IConfirmGameEndUseCase, ConfirmGameEndUseCase>();
