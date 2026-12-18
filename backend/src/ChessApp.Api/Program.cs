@@ -105,6 +105,7 @@ static void RegisterUseCases(IServiceCollection services)
     services.AddScoped<IGetQueueSizeUseCase, GetQueueSizeUseCase>();
     services.AddScoped<IMatchQueuedPlayersUseCase, MatchQueuedPlayersUseCase>();
     services.AddScoped<IResignUseCase, ResignUseCase>();
+    services.AddScoped<IAbortGameUseCase, AbortGameUseCase>();
     services.AddScoped<IOfferDrawUseCase, OfferDrawUseCase>();
     services.AddScoped<IAcceptDrawUseCase, AcceptDrawUseCase>();
     services.AddScoped<IRejectDrawUseCase, RejectDrawUseCase>();

@@ -16,6 +16,7 @@ public class GameHubTests
     private readonly Mock<IConnectToGameUseCase> _connectToGameUseCase = new();
     private readonly Mock<ISendMoveUseCase> _sendMoveUseCase = new();
     private readonly Mock<IResignUseCase> _resignUseCase = new();
+    private readonly Mock<IAbortGameUseCase> _abortGameUseCase = new();
     private readonly Mock<IConfirmGameEndUseCase> _confirmGameEndUseCase = new();
     private readonly Mock<IOfferDrawUseCase> _offerDrawUseCase = new();
     private readonly Mock<IAcceptDrawUseCase> _acceptDrawUseCase = new();
@@ -48,6 +49,7 @@ public class GameHubTests
             _sendMoveUseCase.Object,
             _confirmGameEndUseCase.Object,
             _resignUseCase.Object,
+            _abortGameUseCase.Object,
             _offerDrawUseCase.Object,
             _acceptDrawUseCase.Object,
             _rejectDrawUseCase.Object,
@@ -251,6 +253,43 @@ public class GameHubTests
 
         // Act
         var exception = await Assert.ThrowsAsync<HubException>(() => NewHub().Resign(gameId));
+
+        // Assert
+        Assert.Equal(expectedMessage, exception.Message);
+    }
+
+    // AbortGame
+
+    [Fact]
+    public async Task AbortGame_WhenSuccessful_CompletesWithoutAnError()
+    {
+        // Arrange
+        var game = new Game(_playerId, PieceColour.White);
+        _abortGameUseCase.Setup(u => u.ExecuteAsync(_playerId, game.Id))
+            .ReturnsAsync(new AbortGameResult(game, null));
+
+        // Act
+        var exception = await Record.ExceptionAsync(() => NewHub().AbortGame(game.Id));
+
+        // Assert
+        Assert.Null(exception);
+        _abortGameUseCase.Verify(u => u.ExecuteAsync(_playerId, game.Id), Times.Once);
+    }
+
+    [Theory]
+    [InlineData(AbortGameError.NotFound, "not_found")]
+    [InlineData(AbortGameError.AccessDenied, "access_denied")]
+    [InlineData(AbortGameError.GameNotWaiting, "game_not_waiting")]
+    public async Task AbortGame_WhenUseCaseReturnsAnError_ThrowsTheMatchingMessage(
+        AbortGameError error, string expectedMessage)
+    {
+        // Arrange
+        var gameId = Guid.NewGuid();
+        _abortGameUseCase.Setup(u => u.ExecuteAsync(_playerId, gameId))
+            .ReturnsAsync(new AbortGameResult(null, error));
+
+        // Act
+        var exception = await Assert.ThrowsAsync<HubException>(() => NewHub().AbortGame(gameId));
 
         // Assert
         Assert.Equal(expectedMessage, exception.Message);
