@@ -45,6 +45,17 @@ public sealed class GamesGateway : IGamesGateway
         return game;
     }
 
+    public Task<List<Game>> GetGamesForPlayerAsync(Guid playerId, int limit)
+    {
+        return _db.Games.AsNoTracking()
+            .Where(g => (g.WhiteClientId == playerId || g.BlackClientId == playerId)
+                && g.Status != GameStatus.Completed
+                && g.CompletedAt == null)
+            .OrderByDescending(g => g.CreatedAt)
+            .Take(limit)
+            .ToListAsync();
+    }
+
     public Task<List<Guid>> GetTimedOutGameIdsAsync(TimeSpan offset)
     {
         var cutoff = _timeProvider.GetUtcNow().UtcDateTime - offset;
@@ -59,6 +70,14 @@ public sealed class GamesGateway : IGamesGateway
                 (g.CurrentMove % 2 == 1 ? g.WhiteTimeRemainingMs : g.BlackTimeRemainingMs) / 1000.0) < cutoff)
             .Select(g => g.Id)
             .ToListAsync();
+    }
+
+    public Task<bool> HasActiveGameAsync(Guid playerId)
+    {
+        return _db.Games.AsNoTracking()
+            .AnyAsync(g => (g.WhiteClientId == playerId || g.BlackClientId == playerId)
+                && (g.Status == GameStatus.WaitingForFirstMove || g.Status == GameStatus.InProgress)
+                && g.CompletedAt == null);
     }
 
     public Task<List<Guid>> GetStaleGameIdsAsync(TimeSpan maxAge)

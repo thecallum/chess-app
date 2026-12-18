@@ -49,6 +49,8 @@ public class QueueHub : Hub
         var error = await _joinQueueUseCase.ExecuteAsync(Context.User!.PlayerId());
 
         if (error == JoinQueueError.AlreadyInQueue) throw new HubException("already_queued");
+
+        if (error == JoinQueueError.AlreadyInGame) throw new HubException("already_in_game");
     }
 
     public async Task LeaveQueue()

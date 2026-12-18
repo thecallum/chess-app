@@ -7,12 +7,13 @@ namespace ChessApp.Api.Tests.UseCases;
 public class JoinQueueUseCaseTests
 {
     private readonly Mock<IQueueGateway> _queue = new();
+    private readonly Mock<IGamesGateway> _games = new();
     private readonly Mock<IQueueNotifier> _queueNotifier = new();
     private readonly Mock<IQueuePresence> _queuePresence = new();
 
     private readonly Guid _playerId = Guid.NewGuid();
 
-    private JoinQueueUseCase NewUseCase() => new(_queue.Object, _queueNotifier.Object, _queuePresence.Object);
+    private JoinQueueUseCase NewUseCase() => new(_queue.Object, _games.Object, _queueNotifier.Object, _queuePresence.Object);
 
     [Fact]
     public async Task Execute_WhenNotInQueue_AddsPlayerAndReturnsNoError()
@@ -40,6 +41,19 @@ public class JoinQueueUseCaseTests
 
         // Assert
         _queueNotifier.Verify(n => n.SendQueueUpdatedAsync(3), Times.Once);
+    }
+
+    [Fact]
+    public async Task Execute_WhenPlayerHasActiveGame_ReturnsAlreadyInGameError()
+    {
+        // Arrange
+        _games.Setup(g => g.HasActiveGameAsync(_playerId)).ReturnsAsync(true);
+
+        // Act
+        var error = await NewUseCase().ExecuteAsync(_playerId);
+
+        // Assert
+        Assert.Equal(JoinQueueError.AlreadyInGame, error);
     }
 
     [Fact]

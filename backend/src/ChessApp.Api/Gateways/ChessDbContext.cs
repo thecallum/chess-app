@@ -23,6 +23,10 @@ public sealed class ChessDbContext : DbContext
             // The unique index is what makes invite-code clashes detectable.
             game.HasIndex(g => g.GameInviteCode).IsUnique();
 
+            // For finding a player's games, whichever seat they are in.
+            game.HasIndex(g => g.WhiteClientId);
+            game.HasIndex(g => g.BlackClientId);
+
             game.Property(g => g.Status).HasConversion<string>().HasMaxLength(30);
             game.Property(g => g.Result).HasConversion<string>().HasMaxLength(30);
 

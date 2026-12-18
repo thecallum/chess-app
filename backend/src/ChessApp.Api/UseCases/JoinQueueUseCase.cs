@@ -3,17 +3,19 @@ using ChessApp.Api.UseCases.Interfaces;
 
 namespace ChessApp.Api.UseCases;
 
-public enum JoinQueueError { AlreadyInQueue }
+public enum JoinQueueError { AlreadyInQueue, AlreadyInGame }
 
 public sealed class JoinQueueUseCase : IJoinQueueUseCase
 {
     private readonly IQueueGateway _queue;
+    private readonly IGamesGateway _games;
     private readonly IQueueNotifier _queueNotifier;
     private readonly IQueuePresence _queuePresence;
 
-    public JoinQueueUseCase(IQueueGateway queue, IQueueNotifier queueNotifier, IQueuePresence queuePresence)
+    public JoinQueueUseCase(IQueueGateway queue, IGamesGateway games, IQueueNotifier queueNotifier, IQueuePresence queuePresence)
     {
         _queue = queue;
+        _games = games;
         _queueNotifier = queueNotifier;
         _queuePresence = queuePresence;
     }
@@ -21,6 +23,8 @@ public sealed class JoinQueueUseCase : IJoinQueueUseCase
     // Returns null when the player joined.
     public async Task<JoinQueueError?> ExecuteAsync(Guid playerId)
     {
+        if (await _games.HasActiveGameAsync(playerId)) return JoinQueueError.AlreadyInGame;
+
         // Added first, so a failed write leaves one harmless extra job run, not a player who is never matched.
         _queuePresence.Add(playerId);
 

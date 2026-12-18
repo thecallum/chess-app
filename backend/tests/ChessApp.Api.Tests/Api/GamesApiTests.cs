@@ -57,6 +57,46 @@ public class GamesApiTests : ApiTestBase
         Assert.Equal("waiting", game.Status);
     }
 
+    // List
+
+    [Fact]
+    public async Task ListGames_WhenPlayerHasNoGames_ReturnsEmptyList()
+    {
+        // Arrange
+        var player = await Factory.NewPlayerAsync();
+
+        // Act
+        var response = await player.GetAsync("/api/games");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var games = await response.Content.ReadFromJsonAsync<List<GameSummaryResponse>>();
+        Assert.NotNull(games);
+        Assert.Empty(games);
+    }
+
+    [Fact]
+    public async Task ListGames_WhenPlayerHasAnActiveGame_ReturnsIt()
+    {
+        // Arrange: a game with both players seated.
+        var host = await Factory.NewPlayerAsync();
+        var guest = await Factory.NewPlayerAsync();
+        var created = await CreateGameAsync(host);
+        await JoinGameAsync(guest, created.Code);
+
+        // Act
+        var response = await host.GetAsync("/api/games");
+
+        // Assert
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var games = await response.Content.ReadFromJsonAsync<List<GameSummaryResponse>>();
+        var game = Assert.Single(games!);
+        Assert.Equal(created.GameId, game.GameId);
+        Assert.Equal("white", game.Colour);
+        Assert.Equal("in_progress", game.Status);
+        Assert.True(game.IsMyTurn);
+    }
+
     // Get
 
     [Fact]
