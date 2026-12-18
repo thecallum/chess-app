@@ -43,6 +43,7 @@ Ranking not yet confirmed. Current list:
 - **Timeout:** the scheduler finds in-progress games where last move time plus time left is in the past, ends them and notifies players.
 - **Stale games:** the same cleanup job ends games still in `WaitingForOpponent` or `WaitingForFirstMove` more than 24 hours after they were created. They complete with result `Abandoned` and no winner (a string column, so no migration), and anyone connected is notified. The save only succeeds if the game is still waiting, so a join or move at the same moment wins.
 - **Resignation:** either player can resign at any time while the game is active, on either turn. `GameHub.Resign` completes the game with result `Resignation` and sends both players the final `GameState`. It saves only the result, so a move made at the same moment is not overwritten.
+- **Abort:** the host can end a game that is still in `WaitingForOpponent` with `GameHub.AbortGame`. It completes with result `Abandoned` and no winner, the same as the stale cleanup. The save only succeeds if the game is still waiting, so an opponent joining at the same moment wins. Once an opponent has joined, a player resigns instead.
 - **My games:** `GET /api/games` returns up to 20 of the player's games that aren't completed (including ones waiting for an opponent), newest first, as summaries (no board state): id, colour, status, result, winner, whether it's their turn, created and completed times. Completed and abandoned games are not listed. The `games` table has an index on each player column for this and for the queue's active-game check.
 - **Reconnect or refresh:** rejoin the channel, receive state and history.
 - **Draw offer:** its own table, with at most one pending offer per game (a partial unique index). `GameHub` has `OfferDraw`, `AcceptDraw`, `RejectDraw` and `WithdrawDraw`. Every change is sent as a `GameState` with a `drawOffer` of `{ offeredBy, status }`, where status is `offered`, `rejected` or `withdrawn`. Accepting completes the game with result `DrawByAgreement`. Any move closes a pending offer: rejected if the opponent moved, withdrawn if the offerer did. The clock is never paused.
@@ -101,6 +102,12 @@ One entry each: what was chosen, why, what was rejected, and what would make me 
 - **Cross-site protections.**
   - Chosen: SameSite cookie, Origin check on every hub request (exact match against `AllowedOrigins` config; a missing Origin is refused), and a custom header on the HTTP endpoints.
   - Why: CORS doesn't apply to WebSockets and cookies ride along on requests.
+- **Logging: the built-in `ILogger`, JSON on the console, viewed with Dozzle.** (Added 2026-12-18.)
+  - Why: v1 runs one container on a small Droplet, so logs only need to go to stdout where Docker keeps them. Outside development `AddJsonConsole()` writes one JSON object per line, so ids are fields and not text to parse. `GameHub` logs when a game ends (`Game {GameId} ended: {Result}, winner {WinningPlayerId}`, which covers resignation, abort, an accepted draw, checkmate and the rest) and when a draw is offered. `GamesController` logs game created and joined, and the matchmaker logs each pair. Rejections (access denied, game not active and so on) are normal client mistakes, so they log at Debug. Moves are not logged, as they are the highest-volume event. EF Core's SQL command log is set to Warning.
+  - Viewing: Docker keeps three 10 MB log files per container. A Dozzle container (read-only Docker socket) shows them live. It listens on the Droplet's loopback only and is opened through an SSH tunnel, as it has no login of its own. See [deploy-droplet.md](deploy-droplet.md).
+  - Rejected: a log collector container (Grafana Alloy needs about 100 to 200 MB of RAM, and any collector is one more service to run), Seq (too heavy for the Droplet), and Datadog (cost).
+  - Limits: history is lost when a container is recreated, which includes every deploy. A timeout ended through `ConfirmGameEnd` doesn't log a game-ended line, because that use case returns the game even when another request ended it first.
+  - Revisit: when history or search is needed. The likely step is sending logs from the API with OpenTelemetry (OTLP) to a hosted service such as Axiom (free plan: 500 GB a month, 30 days retention, to verify). It needs three NuGet packages, no extra container, and the JSON console stays as a fallback.
 - **Testing by contract with the SignalR client mocked.**
   - Why: keeps tests simple and fast.
   - Revisit: if timing or wiring bugs show up that mocks hide.
@@ -126,5 +133,5 @@ One entry each: what was chosen, why, what was rejected, and what would make me 
 - Colours on rematch, and whether offers expire.
 - Is the scheduler part of the first walking skeleton, and how often does it run?
 - A browser with the old app meeting a new server after a deploy.
-- The message protocol and what is logged.
+- The message protocol.
 - The ranking of the quality attributes.

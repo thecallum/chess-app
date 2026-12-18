@@ -29,6 +29,21 @@ The workflow writes `/opt/chess/.env` from the secrets on every deploy, replacin
 
 - On the Droplet: `docker compose -f /opt/chess/docker-compose.prod.yml logs -f api` and `docker stats`.
 
+## Viewing logs
+
+The `dozzle` container shows live logs for every container in a browser. It listens on the Droplet's loopback only (`127.0.0.1:8888`), so it can't be reached from the internet and has no login of its own. Open it through an SSH tunnel:
+
+```
+ssh -L 8888:localhost:8888 root@<droplet-ip>
+```
+
+Then browse to http://localhost:8888 while the tunnel is open.
+
+- It only shows what Docker still holds. Each container keeps up to three 10 MB log files (see `x-log-rotation` in [docker-compose.prod.yml](../deploy/docker-compose.prod.yml)), and the history is lost when a container is recreated, which includes every deploy.
+- The API writes one JSON object per line outside development, so you can search for a `GameId` or `PlayerId` as text.
+- Dozzle can read every container's logs through the Docker socket (mounted read-only). Don't publish its port or put it behind Caddy without adding a login first.
+- Port 8888 doesn't need opening in the firewall. Docker bypasses `ufw` for published ports, so it's the `127.0.0.1` binding that keeps it private.
+
 ## Rolling back
 
 Images are tagged with the commit SHA. On the Droplet, run `IMAGE_TAG=<sha> docker compose -f /opt/chess/docker-compose.prod.yml up -d`.

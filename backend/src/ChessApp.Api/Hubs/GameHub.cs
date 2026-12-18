@@ -1,6 +1,7 @@
 using System.Threading.Tasks;
 using ChessApp.Api.Auth;
 using ChessApp.Api.Hubs.Responses;
+using ChessApp.Api.Models;
 using ChessApp.Api.UseCases;
 using ChessApp.Api.UseCases.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -50,6 +51,23 @@ public class GameHub : Hub
 
     private static string Group(Guid gameId) => $"game:{gameId}";
 
+    // Resign, abort, an accepted draw, a timeout and a finished game all end up here.
+    private void LogGameEnded(Game? game)
+    {
+        if (game is null || game.Status != GameStatus.Completed) return;
+
+        _logger.LogInformation(
+            "Game {GameId} ended: {Result}, winner {WinningPlayerId}", game.Id, game.Result, game.WinningPlayerId);
+    }
+
+    // Rejections are normal client mistakes, so they stay at Debug.
+    private void LogRejected(string action, Guid playerId, Guid gameId, object? error)
+    {
+        if (error is null) return;
+
+        _logger.LogDebug("{Action} rejected for player {PlayerId} in game {GameId}: {Error}", action, playerId, gameId, error);
+    }
+
     public override async Task OnConnectedAsync()
     {
         _logger.LogInformation("Connection {ConnectionId} connected", Context.ConnectionId);
@@ -68,6 +86,7 @@ public class GameHub : Hub
         var playerId = Context.User!.PlayerId();
 
         var result = await _connectToGameUseCase.ExecuteAsync(playerId, gameId);
+        LogRejected("ConnectToGame", playerId, gameId, result.Error);
 
         if (result.Error == ConnectToGameError.NotFound) throw new HubException("not_found");
         if (result.Error is not null) throw new HubException("access_denied");
@@ -84,6 +103,8 @@ public class GameHub : Hub
         var playerId = Context.User!.PlayerId();
 
         var result = await _sendMoveUseCase.ExecuteAsync(playerId, gameId, moveId, move);
+        LogRejected("SendMove", playerId, gameId, result.Error);
+        LogGameEnded(result.Game);
         if (result.Error == SendMoveError.NotFound) throw new HubException("not_found");
 
         // Already played (a double click or retry). The use case re-sent the state.
@@ -104,6 +125,7 @@ public class GameHub : Hub
         var playerId = Context.User!.PlayerId();
 
         var result = await _confirmGameEndUseCase.ExecuteAsync(playerId, gameId);
+        LogRejected("ConfirmGameEnd", playerId, gameId, result.Error);
 
         if (result.Error == ConfirmGameEndError.NotFound) throw new HubException("not_found");
         if (result.Error is not null) throw new HubException("access_denied");
@@ -115,6 +137,8 @@ public class GameHub : Hub
         var playerId = Context.User!.PlayerId();
 
         var result = await _resignUseCase.ExecuteAsync(playerId, gameId);
+        LogRejected("Resign", playerId, gameId, result.Error);
+        LogGameEnded(result.Game);
 
         if (result.Error == ResignError.NotFound) throw new HubException("not_found");
         if (result.Error == ResignError.GameNotActive) throw new HubException("game_not_active");
@@ -128,6 +152,8 @@ public class GameHub : Hub
         var playerId = Context.User!.PlayerId();
 
         var result = await _abortGameUseCase.ExecuteAsync(playerId, gameId);
+        LogRejected("AbortGame", playerId, gameId, result.Error);
+        LogGameEnded(result.Game);
 
         if (result.Error == AbortGameError.NotFound) throw new HubException("not_found");
         if (result.Error == AbortGameError.GameNotWaiting) throw new HubException("game_not_waiting");
@@ -141,6 +167,9 @@ public class GameHub : Hub
         var playerId = Context.User!.PlayerId();
 
         var result = await _offerDrawUseCase.ExecuteAsync(playerId, gameId);
+        LogRejected("OfferDraw", playerId, gameId, result.Error);
+        LogGameEnded(result.Game);
+        if (result.Error is null) _logger.LogInformation("Player {PlayerId} offered a draw in game {GameId}", playerId, gameId);
 
         if (result.Error == OfferDrawError.NotFound) throw new HubException("not_found");
         if (result.Error == OfferDrawError.GameNotActive) throw new HubException("game_not_active");
@@ -153,6 +182,8 @@ public class GameHub : Hub
         var playerId = Context.User!.PlayerId();
 
         var result = await _acceptDrawUseCase.ExecuteAsync(playerId, gameId);
+        LogRejected("AcceptDraw", playerId, gameId, result.Error);
+        LogGameEnded(result.Game);
 
         if (result.Error == AcceptDrawError.NotFound) throw new HubException("not_found");
         if (result.Error == AcceptDrawError.GameNotActive) throw new HubException("game_not_active");
@@ -165,6 +196,8 @@ public class GameHub : Hub
         var playerId = Context.User!.PlayerId();
 
         var result = await _rejectDrawUseCase.ExecuteAsync(playerId, gameId);
+        LogRejected("RejectDraw", playerId, gameId, result.Error);
+        LogGameEnded(result.Game);
 
         if (result.Error == RejectDrawError.NotFound) throw new HubException("not_found");
         if (result.Error == RejectDrawError.GameNotActive) throw new HubException("game_not_active");
@@ -177,6 +210,8 @@ public class GameHub : Hub
         var playerId = Context.User!.PlayerId();
 
         var result = await _withdrawDrawUseCase.ExecuteAsync(playerId, gameId);
+        LogRejected("WithdrawDraw", playerId, gameId, result.Error);
+        LogGameEnded(result.Game);
 
         if (result.Error == WithdrawDrawError.NotFound) throw new HubException("not_found");
         if (result.Error == WithdrawDrawError.GameNotActive) throw new HubException("game_not_active");

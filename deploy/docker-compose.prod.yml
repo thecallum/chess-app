@@ -1,8 +1,16 @@
+# Docker keeps each container's logs in a file. Without a cap that file grows until the disk is full.
+x-log-rotation: &log-rotation
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   api:
     image: ghcr.io/thecallum/chess-api:${IMAGE_TAG:-latest}
     restart: unless-stopped
     env_file: .env
+    logging: *log-rotation
 
   caddy:
     image: caddy:2
@@ -17,6 +25,20 @@ services:
       - caddy_config:/config
     depends_on:
       - api
+    logging: *log-rotation
+
+  # Live log viewer. Only listens on the Droplet's loopback, so it isn't reachable from the
+  # internet: open it through an SSH tunnel (see docs/deploy-droplet.md).
+  dozzle:
+    image: amir20/dozzle:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8888:8080"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      DOZZLE_NO_ANALYTICS: "true"
+    logging: *log-rotation
 
 volumes:
   caddy_data:

@@ -15,7 +15,7 @@ Decide and add only what the next steps need:
 - [ ] Postgres access and migrations (decide EF Core or alternatives), wire up the compose connection string
 - [x] Guest session: a random GUID in an HttpOnly cookie, issued by its own request, never replaced if present
 - [x] Cross-site protections: SameSite cookie, custom header on HTTP endpoints, Origin check on hub requests
-- [ ] Structured logging with game id and player id
+- [x] Structured logging with game id and player id: JSON console outside development, game events logged in `GameHub` and `GamesController`, viewed with Dozzle (see the logging decision in [architecture.md](architecture.md))
 
 ## 3. Walking skeleton: create and join a game
 - [ ] Data: `games` and `moves` tables
@@ -47,7 +47,7 @@ Decide and add only what the next steps need:
 - [x] Cleanup of games that never started: part of the daily `GameCleanupJob` (with timeouts), ends games in `WaitingForOpponent` or `WaitingForFirstMove` that are more than 24 hours old
   - [x] Mark them completed with a new `Abandoned` result and no winner (no migration, the result is a string). Rows are kept
   - [x] Notify anyone still connected
-- [ ] Abort: a player can cancel a game before the first move, with a new `Aborted` result and no winner
+- [x] Abort: the host can cancel a game before an opponent joins (`GameHub.AbortGame`, result `Abandoned`, no winner). After an opponent joins, a player resigns instead. There is no separate `Aborted` result
 - [ ] Update [architecture.md](architecture.md): the timeout claim, the scheduler intervals and the new results
 
 ## 6. Extras in scope (later PRs)
@@ -68,6 +68,8 @@ Decide and add only what the next steps need:
 - [ ] Tests for use cases and the move flow, with the SignalR client mocked
 - [ ] Verify the assumptions listed in the notes (row-lock behaviour, WebSocket support on the host, remote database latency)
 - [ ] Choose a host and deploy the Docker image, with Postgres hosted separately
+- [x] Log viewing on the Droplet: Dozzle behind an SSH tunnel and log rotation on every container (see [deploy-droplet.md](deploy-droplet.md))
+- [ ] Optional: ship logs to a hosted service with OpenTelemetry (Axiom is the likely choice) if history or search is needed
 - [ ] Keep [architecture.md](architecture.md) up to date as decisions change
 
 ## Open questions to settle early
