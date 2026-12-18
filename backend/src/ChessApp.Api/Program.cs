@@ -46,9 +46,9 @@ if (app.Configuration.GetValue("Scheduler:Enabled", true))
     // PreventOverlapping: if a run is still going when the next is due, that next run is skipped.
     app.Services.UseScheduler(scheduler =>
     {
-        scheduler.Schedule<EndTimedOutGamesJob>()
+        scheduler.Schedule<GameCleanupJob>()
             .Daily()
-            .PreventOverlapping(nameof(EndTimedOutGamesJob));
+            .PreventOverlapping(nameof(GameCleanupJob));
 
         scheduler.Schedule<MatchQueuedPlayersJob>()
             .EveryFiveSeconds()
@@ -98,6 +98,7 @@ static void RegisterUseCases(IServiceCollection services)
     services.AddScoped<ISendMoveUseCase, SendMoveUseCase>();
     services.AddScoped<IConfirmGameEndUseCase, ConfirmGameEndUseCase>();
     services.AddScoped<IEndTimedOutGamesUseCase, EndTimedOutGamesUseCase>();
+    services.AddScoped<IEndStaleGamesUseCase, EndStaleGamesUseCase>();
     services.AddScoped<IJoinQueueUseCase, JoinQueueUseCase>();
     services.AddScoped<ILeaveQueueUseCase, LeaveQueueUseCase>();
     services.AddScoped<IGetQueueSizeUseCase, GetQueueSizeUseCase>();
@@ -112,7 +113,7 @@ static void RegisterUseCases(IServiceCollection services)
 static void RegisterScheduler(IServiceCollection services)
 {
     services.AddScheduler();
-    services.AddTransient<EndTimedOutGamesJob>();
+    services.AddTransient<GameCleanupJob>();
     services.AddTransient<MatchQueuedPlayersJob>();
 }
 

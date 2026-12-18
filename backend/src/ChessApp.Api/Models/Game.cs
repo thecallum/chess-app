@@ -7,7 +7,7 @@ public enum PieceColour { White, Black }
 public enum GameStatus { WaitingForOpponent, WaitingForFirstMove, InProgress, Completed }
 
 // How a completed game ended.
-public enum GameResult { Checkmate, Stalemate, InsufficientMaterial, FiftyMoveRule, Repetition, Timeout, Resignation, DrawByAgreement }
+public enum GameResult { Checkmate, Stalemate, InsufficientMaterial, FiftyMoveRule, Repetition, Timeout, Resignation, DrawByAgreement, Abandoned }
 
 // Not sealed, and its methods are virtual, so use-case tests can mock their answers
 // and check they were called.
@@ -173,6 +173,15 @@ public class Game
 
     // Both players agreed to a draw.
     public virtual void DrawByAgreement(DateTime now) => Complete(GameResult.DrawByAgreement, null, now);
+
+    // The game never got going and was cleaned up. No winner.
+    public virtual void Abandon(DateTime now) => Complete(GameResult.Abandoned, null, now);
+
+    // True while the game is waiting for an opponent or for the first move.
+    public virtual bool IsWaitingToStart()
+    {
+        return Status == GameStatus.WaitingForOpponent || Status == GameStatus.WaitingForFirstMove;
+    }
 
     // The game is over. The winner is null for a draw.
     public virtual void Complete(GameResult result, PieceColour? winner, DateTime now)

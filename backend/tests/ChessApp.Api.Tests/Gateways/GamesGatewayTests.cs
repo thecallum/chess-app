@@ -476,4 +476,142 @@ public class GamesGatewayTests : IAsyncLifetime
         Assert.Equal(game.WhiteClientId, stored.WinningPlayerId);
         Assert.Equal(now, stored.CompletedAt);
     }
+
+    // GetStaleGameIdsAsync
+
+    private static readonly TimeSpan MaxAge = TimeSpan.FromHours(24);
+
+    // A gateway whose clock is the given number of hours after now. CreatedAt is set when
+    // the game is made, so a game made now is that many hours old to this gateway.
+    private GamesGateway NewGatewayHoursLater(int hours)
+    {
+        var timeProvider = new Mock<TimeProvider>();
+        timeProvider.Setup(t => t.GetUtcNow()).Returns(new DateTimeOffset(DateTime.UtcNow.AddHours(hours)));
+        return new(_postgres.CreateContext(), timeProvider.Object);
+    }
+
+    private async Task<Game> CreateGameWithStatusAsync(GameStatus status, DateTime? completedAt = null)
+    {
+        var game = NewGame();
+        game.Status = status;
+        game.CompletedAt = completedAt;
+        await NewGateway().CreateGameAsync(game);
+        return game;
+    }
+
+    [Fact]
+    public async Task GetStaleGameIds_WhenNoGamesFound_ReturnsEmptyList()
+    {
+        // Arrange: no games stored.
+
+        // Act
+        var ids = await NewGatewayHoursLater(25).GetStaleGameIdsAsync(MaxAge);
+
+        // Assert
+        Assert.Empty(ids);
+    }
+
+    [Fact]
+    public async Task GetStaleGameIds_ReturnsOnlyGamesWaitingToStart()
+    {
+        // Arrange: four old games, two of them waiting to start.
+        var waitingForOpponent = await CreateGameWithStatusAsync(GameStatus.WaitingForOpponent);
+        var waitingForFirstMove = await CreateGameWithStatusAsync(GameStatus.WaitingForFirstMove);
+        await CreateGameWithStatusAsync(GameStatus.InProgress);
+        await CreateGameWithStatusAsync(GameStatus.Completed);
+
+        // Act
+        var ids = await NewGatewayHoursLater(25).GetStaleGameIdsAsync(MaxAge);
+
+        // Assert
+        Assert.Equal(2, ids.Count);
+        Assert.Contains(waitingForOpponent.Id, ids);
+        Assert.Contains(waitingForFirstMove.Id, ids);
+    }
+
+    [Fact]
+    public async Task GetStaleGameIds_DoesNotReturnCompletedGames()
+    {
+        // Arrange: an old game that is still waiting, and one with a completion time.
+        var waiting = await CreateGameWithStatusAsync(GameStatus.WaitingForOpponent);
+        await CreateGameWithStatusAsync(GameStatus.WaitingForOpponent, completedAt: DateTime.UtcNow);
+
+        // Act
+        var ids = await NewGatewayHoursLater(25).GetStaleGameIdsAsync(MaxAge);
+
+        // Assert
+        Assert.Equal([waiting.Id], ids);
+    }
+
+    [Fact]
+    public async Task GetStaleGameIds_DoesNotReturnGamesCreatedAfterTheCutoff()
+    {
+        // Arrange: a game that is 23 hours old to the gateway, inside the 24 hour limit.
+        await CreateGameWithStatusAsync(GameStatus.WaitingForOpponent);
+
+        // Act
+        var ids = await NewGatewayHoursLater(23).GetStaleGameIdsAsync(MaxAge);
+
+        // Assert
+        Assert.Empty(ids);
+    }
+
+    // AbandonGameAsync
+
+    [Theory]
+    [InlineData(GameStatus.WaitingForOpponent)]
+    [InlineData(GameStatus.WaitingForFirstMove)]
+    public async Task AbandonGameAsync_WhenGameIsWaiting_SavesTheResult(GameStatus status)
+    {
+        // Arrange
+        var now = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+        var game = await CreateGameWithStatusAsync(status);
+        var abandoning = (await NewGateway().GetGameByIdAsync(game.Id))!;
+        abandoning.Abandon(now);
+
+        // Act
+        var abandoned = await NewGateway().AbandonGameAsync(abandoning);
+
+        // Assert
+        Assert.True(abandoned);
+        var stored = (await NewGateway().GetGameByIdAsync(game.Id))!;
+        Assert.Equal(GameStatus.Completed, stored.Status);
+        Assert.Equal(GameResult.Abandoned, stored.Result);
+        Assert.Null(stored.WinningPlayerId);
+        Assert.Equal(now, stored.CompletedAt);
+    }
+
+    [Fact]
+    public async Task AbandonGameAsync_WhenGameNotFound_ReturnsFalse()
+    {
+        // Arrange: a game that was never stored.
+        var unknown = NewGame();
+        unknown.Abandon(DateTime.UtcNow);
+
+        // Act
+        var abandoned = await NewGateway().AbandonGameAsync(unknown);
+
+        // Assert
+        Assert.False(abandoned);
+    }
+
+    [Theory]
+    [InlineData(GameStatus.InProgress)]
+    [InlineData(GameStatus.Completed)]
+    public async Task AbandonGameAsync_WhenGameIsNoLongerWaiting_DoesntSave(GameStatus status)
+    {
+        // Arrange: the stored game has moved on since it was read as waiting.
+        var game = await CreateGameWithStatusAsync(status);
+        var abandoning = (await NewGateway().GetGameByIdAsync(game.Id))!;
+        abandoning.Abandon(DateTime.UtcNow);
+
+        // Act
+        var abandoned = await NewGateway().AbandonGameAsync(abandoning);
+
+        // Assert
+        Assert.False(abandoned);
+        var stored = (await NewGateway().GetGameByIdAsync(game.Id))!;
+        Assert.Equal(status, stored.Status);
+        Assert.Null(stored.Result);
+    }
 }

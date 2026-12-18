@@ -26,6 +26,7 @@ export function resultText(result: string) {
     Timeout: "timeout",
     Resignation: "resignation",
     DrawByAgreement: "agreement",
+    Abandoned: "abandoned",
   };
   return labels[result] ?? result;
 }
@@ -35,10 +36,13 @@ export function gameCompletedMessage(
   colour: Colour,
   result: string | null,
 ) {
-  // 1. Without a result, just show the outcome.
+  // 1. An abandoned game has no winner, but it wasn't a draw.
+  if (result === "Abandoned") return "Game abandoned";
+
+  // 2. Without a result, just show the outcome.
   if (!result) return outcomeText(winner, colour);
 
-  // 2. Otherwise add how it ended, e.g. "White wins (you) · checkmate".
+  // 3. Otherwise add how it ended, e.g. "White wins (you) · checkmate".
   return `${outcomeText(winner, colour)} · ${resultText(result)}`;
 }
 
