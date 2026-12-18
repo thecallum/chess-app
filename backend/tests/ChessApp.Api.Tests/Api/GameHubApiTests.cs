@@ -34,6 +34,20 @@ public class GameHubApiTests : ApiTestBase
     }
 
     [Fact]
+    public async Task Connect_FromAnotherOrigin_IsRefused()
+    {
+        // Arrange: a signed-in guest whose hub connection claims to come from another site.
+        var (_, cookie) = await Factory.NewPlayerWithCookieAsync();
+        await using var connection = Factory.NewHubConnection(cookie, origin: "https://evil.example");
+
+        // Act: try to open it.
+        var exception = await Assert.ThrowsAsync<HttpRequestException>(() => connection.StartAsync());
+
+        // Assert
+        Assert.Equal(HttpStatusCode.Forbidden, exception.StatusCode);
+    }
+
+    [Fact]
     public async Task ConnectToGame_SendsTheCallerTheGameState()
     {
         // Arrange

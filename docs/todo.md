@@ -14,7 +14,7 @@ Decide and add only what the next steps need:
 - [ ] Decide the real-time library (SignalR) and the chess rules library
 - [ ] Postgres access and migrations (decide EF Core or alternatives), wire up the compose connection string
 - [x] Guest session: a random GUID in an HttpOnly cookie, issued by its own request, never replaced if present
-- [~] Cross-site protections: SameSite cookie and custom header done; Origin check on the WebSocket upgrade still to do
+- [x] Cross-site protections: SameSite cookie, custom header on HTTP endpoints, Origin check on hub requests
 - [ ] Structured logging with game id and player id
 
 ## 3. Walking skeleton: create and join a game

@@ -1,7 +1,7 @@
 namespace ChessApp.Api.Middleware;
 
 // Cross-site protection: browsers can't add a custom header cross-site without
-// a CORS preflight, which we never allow. The hub has its own handshake.
+// a CORS preflight, which we never allow. The hubs are checked by OriginCheckMiddleware instead.
 public sealed class CsrfProtectionMiddleware
 {
     public const string HeaderName = "X-CSRF";

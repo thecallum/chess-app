@@ -97,7 +97,7 @@ One entry each: what was chosen, why, what was rejected, and what would make me 
   - Rejected: extra columns on the game.
   - Revisit: if offer rules get complicated.
 - **Cross-site protections.**
-  - Chosen: SameSite cookie, Origin check on the WebSocket upgrade, and a custom header on the HTTP endpoints.
+  - Chosen: SameSite cookie, Origin check on every hub request (exact match against `AllowedOrigins` config; a missing Origin is refused), and a custom header on the HTTP endpoints.
   - Why: CORS doesn't apply to WebSockets and cookies ride along on requests.
 - **Testing by contract with the SignalR client mocked.**
   - Why: keeps tests simple and fast.
