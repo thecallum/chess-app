@@ -24,6 +24,7 @@ function createFakeConnection() {
     stop: vi.fn(() => Promise.resolve()),
     sendMove: vi.fn(() => Promise.resolve()),
     resign: vi.fn(() => Promise.resolve()),
+    abortGame: vi.fn(() => Promise.resolve()),
     offerDraw: vi.fn(() => Promise.resolve()),
     acceptDraw: vi.fn(() => Promise.resolve()),
     rejectDraw: vi.fn(() => Promise.resolve()),
@@ -252,6 +253,50 @@ describe("useGameSession", () => {
 
       // Assert
       expect(resignResult).toEqual({ ok: false, error: "game_not_active" });
+    });
+  });
+
+  describe("abortGame", () => {
+    it("is not connected once the connection has stopped", async () => {
+      // Arrange
+      const fake = setup();
+      const { result, unmount } = renderHook(() => useGameSession("g1"));
+      unmount();
+
+      // Act
+      const abortResult = await result.current.abortGame();
+
+      // Assert
+      expect(abortResult).toEqual({ ok: false, error: "not_connected" });
+      expect(fake.connection.abortGame).not.toHaveBeenCalled();
+    });
+
+    it("aborts without waiting for a game state", async () => {
+      // Arrange
+      const fake = setup();
+      const { result } = renderHook(() => useGameSession("g1"));
+
+      // Act
+      const abortResult = await result.current.abortGame();
+
+      // Assert
+      expect(abortResult).toEqual({ ok: true });
+      expect(fake.connection.abortGame).toHaveBeenCalledOnce();
+    });
+
+    it("returns the error when aborting fails", async () => {
+      // Arrange
+      const fake = setup();
+      fake.connection.abortGame.mockRejectedValue(
+        new Error("game_not_waiting"),
+      );
+      const { result } = renderHook(() => useGameSession("g1"));
+
+      // Act
+      const abortResult = await result.current.abortGame();
+
+      // Assert
+      expect(abortResult).toEqual({ ok: false, error: "game_not_waiting" });
     });
   });
 

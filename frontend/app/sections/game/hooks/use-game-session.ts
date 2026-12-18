@@ -74,6 +74,7 @@ export function useGameSession(gameId: string) {
   }
 
   const resign = () => send((c) => c.resign());
+  const abortGame = () => send((c) => c.abortGame());
   const offerDraw = () => send((c) => c.offerDraw());
   const acceptDraw = () => send((c) => c.acceptDraw());
   const rejectDraw = () => send((c) => c.rejectDraw());
@@ -90,6 +91,7 @@ export function useGameSession(gameId: string) {
     connectionStatus,
     move,
     resign,
+    abortGame,
     offerDraw,
     acceptDraw,
     rejectDraw,

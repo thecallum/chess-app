@@ -37,6 +37,7 @@ export function LiveGame({
     play,
     confirmGameEnd,
     resign,
+    abortGame,
     offerDraw,
     acceptDraw,
     rejectDraw,
@@ -51,7 +52,7 @@ export function LiveGame({
       {/* The status from the page load until the hub sends its own, so the
           invite panel shows straight away and goes when the opponent joins. */}
       {game && (optimisticState?.status ?? game.status) === "waiting" && (
-        <WaitingForOpponent game={game} />
+        <WaitingForOpponent game={game} onAbort={abortGame} />
       )}
       <div className="mx-auto grid w-full max-w-[calc(100dvh-18rem)] grid-rows-[auto_auto] gap-2 sm:max-w-[calc(100dvh-19.5rem)]">
         <div className="flex flex-col gap-2">

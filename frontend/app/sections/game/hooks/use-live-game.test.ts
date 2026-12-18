@@ -63,6 +63,7 @@ function mockSession({
     connectionStatus,
     move,
     resign,
+    abortGame: vi.fn(),
     offerDraw,
     acceptDraw,
     rejectDraw,

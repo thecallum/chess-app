@@ -269,6 +269,30 @@ public class GameHubApiTests : ApiTestBase
     }
 
     [Fact]
+    public async Task AbortGame_WhileWaitingForOpponent_SendsTheHostTheAbandonedResult()
+    {
+        // Arrange
+        // 1. Sign in a guest, who makes a game as white. Nobody joins.
+        var (creator, creatorCookie) = await Factory.NewPlayerWithCookieAsync();
+        var game = await CreateGameAsync(creator);
+
+        // 2. The host connects to the game and reads the state they're sent.
+        var white = await ConnectAsync(creatorCookie);
+        await white.Connection.InvokeAsync("ConnectToGame", game.GameId);
+        await NextStateAsync(white);
+
+        // Act
+        await white.Connection.InvokeAsync("AbortGame", game.GameId);
+
+        // Assert: the host is told the game is over, with no winner.
+        var state = await NextStateAsync(white);
+        Assert.Equal("completed", state.Status);
+        Assert.Equal("Abandoned", state.Result);
+        Assert.Null(state.Winner);
+        await white.Connection.DisposeAsync();
+    }
+
+    [Fact]
     public async Task ConfirmGameEnd_WhenClockHasRunOut_SendsBothPlayersTheResult()
     {
         // Arrange

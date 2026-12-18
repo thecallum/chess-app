@@ -4,7 +4,13 @@ import type { Game } from "~/lib/api";
 import { buildInviteLink } from "../lib/build-invite-link";
 import { MenuDialog } from "./menu-dialog";
 
-export function WaitingForOpponent({ game }: { game: Game }) {
+export function WaitingForOpponent({
+  game,
+  onAbort,
+}: {
+  game: Game;
+  onAbort: () => void;
+}) {
   const [copied, setCopied] = useState<"code" | "link">();
 
   async function copy(kind: "code" | "link") {
@@ -57,6 +63,15 @@ export function WaitingForOpponent({ game }: { game: Game }) {
         onClick={() => void copy("code")}
       >
         {copied === "code" ? "Copied" : "Copy code"}
+      </Button>
+      <Button
+        type="button"
+        variant="outline"
+        size="lg"
+        className="h-12 w-full"
+        onClick={onAbort}
+      >
+        Abort game
       </Button>
     </MenuDialog>
   );

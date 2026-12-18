@@ -95,6 +95,7 @@ export function createFakeServer() {
     ),
     confirmGameEnd: vi.fn(() => Promise.resolve()),
     resign: vi.fn(() => Promise.resolve()),
+    abortGame: vi.fn(() => Promise.resolve()),
     offerDraw: vi.fn(() => Promise.resolve()),
     acceptDraw: vi.fn(() => Promise.resolve()),
     rejectDraw: vi.fn(() => Promise.resolve()),

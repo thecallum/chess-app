@@ -18,6 +18,7 @@ public class GameHub : Hub
     private readonly ISendMoveUseCase _sendMoveUseCase;
     private readonly IConfirmGameEndUseCase _confirmGameEndUseCase;
     private readonly IResignUseCase _resignUseCase;
+    private readonly IAbortGameUseCase _abortGameUseCase;
     private readonly IOfferDrawUseCase _offerDrawUseCase;
     private readonly IAcceptDrawUseCase _acceptDrawUseCase;
     private readonly IRejectDrawUseCase _rejectDrawUseCase;
@@ -29,6 +30,7 @@ public class GameHub : Hub
         ISendMoveUseCase sendMoveUseCase,
         IConfirmGameEndUseCase confirmGameEndUseCase,
         IResignUseCase resignUseCase,
+        IAbortGameUseCase abortGameUseCase,
         IOfferDrawUseCase offerDrawUseCase,
         IAcceptDrawUseCase acceptDrawUseCase,
         IRejectDrawUseCase rejectDrawUseCase,
@@ -39,6 +41,7 @@ public class GameHub : Hub
         _sendMoveUseCase = sendMoveUseCase;
         _confirmGameEndUseCase = confirmGameEndUseCase;
         _resignUseCase = resignUseCase;
+        _abortGameUseCase = abortGameUseCase;
         _offerDrawUseCase = offerDrawUseCase;
         _acceptDrawUseCase = acceptDrawUseCase;
         _rejectDrawUseCase = rejectDrawUseCase;
@@ -115,6 +118,19 @@ public class GameHub : Hub
 
         if (result.Error == ResignError.NotFound) throw new HubException("not_found");
         if (result.Error == ResignError.GameNotActive) throw new HubException("game_not_active");
+        if (result.Error is not null) throw new HubException("access_denied");
+    }
+
+    // The host ends a game that's still waiting for an opponent. The use case sends the
+    // completed GameState, so a successful call just returns.
+    public async Task AbortGame(Guid gameId)
+    {
+        var playerId = Context.User!.PlayerId();
+
+        var result = await _abortGameUseCase.ExecuteAsync(playerId, gameId);
+
+        if (result.Error == AbortGameError.NotFound) throw new HubException("not_found");
+        if (result.Error == AbortGameError.GameNotWaiting) throw new HubException("game_not_waiting");
         if (result.Error is not null) throw new HubException("access_denied");
     }
 
