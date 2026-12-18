@@ -76,7 +76,7 @@ if (app.Configuration.GetValue("Scheduler:Enabled", true))
     app.Services.UseScheduler(scheduler =>
     {
         scheduler.Schedule<EndTimedOutGamesJob>()
-            .EveryFiveMinutes()
+            .Daily()
             .PreventOverlapping(nameof(EndTimedOutGamesJob));
 
         scheduler.Schedule<MatchQueuedPlayersJob>()
