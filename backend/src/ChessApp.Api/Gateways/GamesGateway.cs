@@ -61,6 +61,18 @@ public sealed class GamesGateway : IGamesGateway
             .ToListAsync();
     }
 
+    public Task<List<Guid>> GetStaleGameIdsAsync(TimeSpan maxAge)
+    {
+        var cutoff = _timeProvider.GetUtcNow().UtcDateTime - maxAge;
+
+        return _db.Games.AsNoTracking()
+            .Where(g => (g.Status == GameStatus.WaitingForOpponent || g.Status == GameStatus.WaitingForFirstMove)
+                && g.CompletedAt == null
+                && g.CreatedAt < cutoff)
+            .Select(g => g.Id)
+            .ToListAsync();
+    }
+
     public async Task<JoinGameByCodeResult> JoinGameByCodeAsync(string code, Guid playerId)
     {
         var game = await _db.Games.AsNoTracking().SingleOrDefaultAsync(g => g.GameInviteCode == code);
@@ -113,6 +125,20 @@ public sealed class GamesGateway : IGamesGateway
     {
         var rows = await _db.Games
             .Where(g => g.Id == game.Id && g.Status != GameStatus.Completed)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(g => g.CompletedAt, game.CompletedAt)
+                .SetProperty(g => g.Status, game.Status)
+                .SetProperty(g => g.Result, game.Result)
+                .SetProperty(g => g.WinningPlayerId, game.WinningPlayerId));
+
+        return rows == 1;
+    }
+
+    public async Task<bool> AbandonGameAsync(Game game)
+    {
+        var rows = await _db.Games
+            .Where(g => g.Id == game.Id
+                && (g.Status == GameStatus.WaitingForOpponent || g.Status == GameStatus.WaitingForFirstMove))
             .ExecuteUpdateAsync(s => s
                 .SetProperty(g => g.CompletedAt, game.CompletedAt)
                 .SetProperty(g => g.Status, game.Status)

@@ -400,6 +400,50 @@ public class GameTests
         Assert.Equal(2_000, game.BlackTimeRemainingMs);
     }
 
+    // Abandon
+
+    [Theory]
+    [InlineData(GameStatus.WaitingForOpponent)]
+    [InlineData(GameStatus.WaitingForFirstMove)]
+    public void Abandon_CompletesTheGameWithNoWinner(GameStatus status)
+    {
+        // Arrange
+        var now = new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+        var game = new Game(Guid.NewGuid(), PieceColour.White)
+        {
+            BlackClientId = Guid.NewGuid(),
+            Status = status,
+        };
+
+        // Act
+        game.Abandon(now);
+
+        // Assert
+        Assert.Equal(GameStatus.Completed, game.Status);
+        Assert.Equal(GameResult.Abandoned, game.Result);
+        Assert.Null(game.WinningPlayerId);
+        Assert.Equal(now, game.CompletedAt);
+    }
+
+    // IsWaitingToStart
+
+    [Theory]
+    [InlineData(GameStatus.WaitingForOpponent, true)]
+    [InlineData(GameStatus.WaitingForFirstMove, true)]
+    [InlineData(GameStatus.InProgress, false)]
+    [InlineData(GameStatus.Completed, false)]
+    public void IsWaitingToStart_ReturnsWhetherTheGameHasNotStarted(GameStatus status, bool expected)
+    {
+        // Arrange
+        var game = new Game(Guid.NewGuid(), PieceColour.White) { Status = status };
+
+        // Act
+        var isWaitingToStart = game.IsWaitingToStart();
+
+        // Assert
+        Assert.Equal(expected, isWaitingToStart);
+    }
+
     // Complete
 
     [Fact]

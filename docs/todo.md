@@ -44,9 +44,9 @@ Decide and add only what the next steps need:
   - [ ] Gateway query for in-progress games whose clock has run out, filtered in SQL
   - [ ] End each game with the optimistic save (skip it if a move or claim got there first) and notify the players
   - [ ] A DI scope per run. Log a failure on one game and carry on with the rest
-- [ ] Cleanup of games that never started: runs hourly, ends games in `WaitingForOpponent` or `WaitingForFirstMove` that are more than 24 hours old
-  - [ ] Mark them completed with a new `Abandoned` result and no winner (migration). Rows are kept
-  - [ ] Notify anyone still connected
+- [x] Cleanup of games that never started: part of the daily `GameCleanupJob` (with timeouts), ends games in `WaitingForOpponent` or `WaitingForFirstMove` that are more than 24 hours old
+  - [x] Mark them completed with a new `Abandoned` result and no winner (no migration, the result is a string). Rows are kept
+  - [x] Notify anyone still connected
 - [ ] Abort: a player can cancel a game before the first move, with a new `Aborted` result and no winner
 - [ ] Update [architecture.md](architecture.md): the timeout claim, the scheduler intervals and the new results
 
@@ -61,7 +61,7 @@ Decide and add only what the next steps need:
 
 ## Parked: block joining the queue while in an active game
 - [ ] Reject `JoinQueue` with `already_in_game` if the player has an active game (see the queue decision in [architecture.md](architecture.md)). Do these first:
-  - [ ] Automatic cleanup of abandoned games (section 5), so a stuck game can't lock a player out of the queue
+  - [x] Automatic cleanup of abandoned games (section 5), so a stuck game can't lock a player out of the queue
   - [ ] A way for a player to view the games they're already in
 
 ## 7. Quality and hosting

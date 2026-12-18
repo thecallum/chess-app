@@ -20,6 +20,12 @@ public interface IGamesGateway
     /// </summary>
     Task<List<Guid>> GetTimedOutGameIdsAsync(TimeSpan offset);
 
+    /// <summary>
+    /// Ids of games still waiting for an opponent or a first move that were created more than
+    /// <paramref name="maxAge"/> ago.
+    /// </summary>
+    Task<List<Guid>> GetStaleGameIdsAsync(TimeSpan maxAge);
+
     /// <summary>Seats the player in the empty colour. Safe if two players join at once.</summary>
     Task<JoinGameByCodeResult> JoinGameByCodeAsync(string code, Guid playerId);
 
@@ -38,4 +44,11 @@ public interface IGamesGateway
     /// Returns false if the game was already completed, and nothing is saved.
     /// </summary>
     Task<bool> CompleteGameAsync(Game game);
+
+    /// <summary>
+    /// Saves how the game ended, like <see cref="CompleteGameAsync"/>, but only if it is still waiting
+    /// for an opponent or a first move. Returns false if a player joined or moved since it was read,
+    /// and nothing is saved.
+    /// </summary>
+    Task<bool> AbandonGameAsync(Game game);
 }
