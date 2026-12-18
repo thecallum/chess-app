@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging.Abstractions;
 using System.Security.Claims;
 using System.Text.Json;
 using ChessApp.Api.Controllers;
@@ -20,7 +21,7 @@ public class GamesControllerTests
     private readonly Guid _playerId = Guid.NewGuid();
 
     // The controller reads the player's id from the signed-in user, so give it one.
-    private GamesController NewController() => new(_createGame.Object, _joinGame.Object, _getGame.Object, _getMyGames.Object)
+    private GamesController NewController() => new(NullLogger<GamesController>.Instance, _createGame.Object, _joinGame.Object, _getGame.Object, _getMyGames.Object)
     {
         ControllerContext = new ControllerContext
         {

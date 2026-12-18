@@ -88,6 +88,8 @@ public sealed class MatchQueuedPlayersUseCase : IMatchQueuedPlayersUseCase
 
         // The game is committed, so a failed send isn't retried. A client that missed it finds the
         // game by checking for an active game when it reconnects.
+        _logger.LogInformation("Matched players {WhiteId} and {BlackId} in game {GameId}", whiteId, blackId, game.Id);
+
         await _queueNotifier.SendMatchFoundAsync(whiteId, game.Id);
         await _queueNotifier.SendMatchFoundAsync(blackId, game.Id);
 

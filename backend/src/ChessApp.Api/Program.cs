@@ -14,6 +14,9 @@ using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// One JSON object per log line outside development, so a log shipper can read the fields.
+if (!builder.Environment.IsDevelopment()) builder.Logging.AddJsonConsole();
+
 // Behind the Caddy proxy the API sees plain HTTP, so trust its forwarded headers.
 // Safe because only the proxy can reach the API's port.
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
