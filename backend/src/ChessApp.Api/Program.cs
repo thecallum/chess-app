@@ -32,38 +32,9 @@ builder.Services.AddAuthentication(GuestAuthentication.Scheme)
 builder.Services.AddAuthorization();
 
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddDbContext<ChessDbContext>((services, options) =>
-    options.UseNpgsql(services.GetRequiredService<IConfiguration>().GetConnectionString("Default")
-        ?? throw new InvalidOperationException("Missing connection string ConnectionStrings:Default.")));
-builder.Services.AddScoped<IGamesGateway, GamesGateway>();
-builder.Services.AddScoped<IDrawOffersGateway, DrawOffersGateway>();
-builder.Services.AddScoped<IQueueGateway, QueueGateway>();
-// Scoped: the board holds one position, so each request gets its own.
-builder.Services.AddScoped<IChessBoard, ChessBoardWrapper>();
-builder.Services.AddScoped<IChessEngine, ChessEngine>();
-builder.Services.AddSingleton<IGameNotifier, GameNotifier>();
-builder.Services.AddSingleton<IQueueNotifier, QueueNotifier>();
-builder.Services.AddHostedService<DatabaseMigrator>();
-builder.Services.AddHostedService<QueueStartupCleaner>();
-builder.Services.AddScoped<ICreateGameUseCase, CreateGameUseCase>();
-builder.Services.AddScoped<IJoinGameUseCase, JoinGameUseCase>();
-builder.Services.AddScoped<IGetGameUseCase, GetGameUseCase>();
-builder.Services.AddScoped<IConnectToGameUseCase, ConnectToGameUseCase>();
-builder.Services.AddScoped<ISendMoveUseCase, SendMoveUseCase>();
-builder.Services.AddScoped<IConfirmGameEndUseCase, ConfirmGameEndUseCase>();
-builder.Services.AddScoped<IEndTimedOutGamesUseCase, EndTimedOutGamesUseCase>();
-builder.Services.AddScheduler();
-builder.Services.AddTransient<EndTimedOutGamesJob>();
-builder.Services.AddTransient<MatchQueuedPlayersJob>();
-builder.Services.AddScoped<IJoinQueueUseCase, JoinQueueUseCase>();
-builder.Services.AddScoped<ILeaveQueueUseCase, LeaveQueueUseCase>();
-builder.Services.AddScoped<IGetQueueSizeUseCase, GetQueueSizeUseCase>();
-builder.Services.AddScoped<IMatchQueuedPlayersUseCase, MatchQueuedPlayersUseCase>();
-builder.Services.AddScoped<IResignUseCase, ResignUseCase>();
-builder.Services.AddScoped<IOfferDrawUseCase, OfferDrawUseCase>();
-builder.Services.AddScoped<IAcceptDrawUseCase, AcceptDrawUseCase>();
-builder.Services.AddScoped<IRejectDrawUseCase, RejectDrawUseCase>();
-builder.Services.AddScoped<IWithdrawDrawUseCase, WithdrawDrawUseCase>();
+RegisterGateways(builder.Services);
+RegisterUseCases(builder.Services);
+RegisterScheduler(builder.Services);
 
 var app = builder.Build();
 
@@ -76,7 +47,7 @@ if (app.Configuration.GetValue("Scheduler:Enabled", true))
     app.Services.UseScheduler(scheduler =>
     {
         scheduler.Schedule<EndTimedOutGamesJob>()
-            .EveryFiveMinutes()
+            .Daily()
             .PreventOverlapping(nameof(EndTimedOutGamesJob));
 
         scheduler.Schedule<MatchQueuedPlayersJob>()
@@ -98,6 +69,51 @@ app.MapHub<GameHub>("/api/hubs/game");
 app.MapHub<QueueHub>("/api/hubs/queue");
 
 app.Run();
+
+static void RegisterGateways(IServiceCollection services)
+{
+    services.AddDbContext<ChessDbContext>((serviceProvider, options) =>
+        options.UseNpgsql(serviceProvider.GetRequiredService<IConfiguration>().GetConnectionString("Default")
+            ?? throw new InvalidOperationException("Missing connection string ConnectionStrings:Default.")));
+    services.AddScoped<IGamesGateway, GamesGateway>();
+    services.AddScoped<IDrawOffersGateway, DrawOffersGateway>();
+    services.AddScoped<IQueueGateway, QueueGateway>();
+    // Scoped: the board holds one position, so each request gets its own.
+    services.AddScoped<IChessBoard, ChessBoardWrapper>();
+    services.AddScoped<IChessEngine, ChessEngine>();
+    services.AddSingleton<IGameNotifier, GameNotifier>();
+    services.AddSingleton<IQueueNotifier, QueueNotifier>();
+    services.AddSingleton<IQueuePresence, QueuePresence>();
+    services.AddHostedService<DatabaseMigrator>();
+    services.AddHostedService<QueueStartupCleaner>();
+}
+
+static void RegisterUseCases(IServiceCollection services)
+{
+    services.AddScoped<ICreateGameUseCase, CreateGameUseCase>();
+    services.AddScoped<IJoinGameUseCase, JoinGameUseCase>();
+    services.AddScoped<IGetGameUseCase, GetGameUseCase>();
+    services.AddScoped<IConnectToGameUseCase, ConnectToGameUseCase>();
+    services.AddScoped<ISendMoveUseCase, SendMoveUseCase>();
+    services.AddScoped<IConfirmGameEndUseCase, ConfirmGameEndUseCase>();
+    services.AddScoped<IEndTimedOutGamesUseCase, EndTimedOutGamesUseCase>();
+    services.AddScoped<IJoinQueueUseCase, JoinQueueUseCase>();
+    services.AddScoped<ILeaveQueueUseCase, LeaveQueueUseCase>();
+    services.AddScoped<IGetQueueSizeUseCase, GetQueueSizeUseCase>();
+    services.AddScoped<IMatchQueuedPlayersUseCase, MatchQueuedPlayersUseCase>();
+    services.AddScoped<IResignUseCase, ResignUseCase>();
+    services.AddScoped<IOfferDrawUseCase, OfferDrawUseCase>();
+    services.AddScoped<IAcceptDrawUseCase, AcceptDrawUseCase>();
+    services.AddScoped<IRejectDrawUseCase, RejectDrawUseCase>();
+    services.AddScoped<IWithdrawDrawUseCase, WithdrawDrawUseCase>();
+}
+
+static void RegisterScheduler(IServiceCollection services)
+{
+    services.AddScheduler();
+    services.AddTransient<EndTimedOutGamesJob>();
+    services.AddTransient<MatchQueuedPlayersJob>();
+}
 
 // Lets the API tests start the app in-process.
 public partial class Program;
