@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Game } from "~/lib/api";
 import { WaitingForOpponent } from "./waiting-for-opponent";
 
@@ -17,7 +17,9 @@ describe("WaitingForOpponent", () => {
     "shows that the player will play %s",
     (colour) => {
       // Act
-      render(<WaitingForOpponent game={{ ...game, colour }} />);
+      render(
+        <WaitingForOpponent game={{ ...game, colour }} onAbort={vi.fn()} />,
+      );
 
       // Assert
       expect(
@@ -28,7 +30,7 @@ describe("WaitingForOpponent", () => {
 
   it("shows that it is waiting for the opponent", () => {
     // Act
-    render(<WaitingForOpponent game={game} />);
+    render(<WaitingForOpponent game={game} onAbort={vi.fn()} />);
 
     // Assert
     expect(
@@ -38,7 +40,7 @@ describe("WaitingForOpponent", () => {
 
   it("shows the invite code to share", () => {
     // Act
-    render(<WaitingForOpponent game={game} />);
+    render(<WaitingForOpponent game={game} onAbort={vi.fn()} />);
 
     // Assert
     expect(screen.getByLabelText(/invite code/i)).toHaveValue(game.code);
@@ -47,7 +49,7 @@ describe("WaitingForOpponent", () => {
   it("copies the invite link when the link button is clicked", async () => {
     // Arrange
     const user = userEvent.setup();
-    render(<WaitingForOpponent game={game} />);
+    render(<WaitingForOpponent game={game} onAbort={vi.fn()} />);
 
     // Act
     await user.click(screen.getByRole("button", { name: /copy invite link/i }));
@@ -60,7 +62,7 @@ describe("WaitingForOpponent", () => {
   it("copies just the code when the code button is clicked", async () => {
     // Arrange
     const user = userEvent.setup();
-    render(<WaitingForOpponent game={game} />);
+    render(<WaitingForOpponent game={game} onAbort={vi.fn()} />);
 
     // Act
     await user.click(screen.getByRole("button", { name: /copy code/i }));
@@ -73,7 +75,7 @@ describe("WaitingForOpponent", () => {
   it("shows Copied on the link button after copying the link", async () => {
     // Arrange
     const user = userEvent.setup();
-    render(<WaitingForOpponent game={game} />);
+    render(<WaitingForOpponent game={game} onAbort={vi.fn()} />);
 
     // Act
     await user.click(screen.getByRole("button", { name: /copy invite link/i }));
@@ -83,5 +85,18 @@ describe("WaitingForOpponent", () => {
     expect(
       screen.getByRole("button", { name: /copy code/i }),
     ).toBeInTheDocument();
+  });
+
+  it("aborts the game when the abort button is clicked", async () => {
+    // Arrange
+    const user = userEvent.setup();
+    const onAbort = vi.fn();
+    render(<WaitingForOpponent game={game} onAbort={onAbort} />);
+
+    // Act
+    await user.click(screen.getByRole("button", { name: /abort game/i }));
+
+    // Assert
+    expect(onAbort).toHaveBeenCalledOnce();
   });
 });

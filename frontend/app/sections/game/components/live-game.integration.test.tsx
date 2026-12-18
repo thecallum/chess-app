@@ -457,6 +457,18 @@ describe("LiveGame", () => {
       expect(heading()).toHaveTextContent("Your move");
     });
 
+    it("sends an abort to the server when the host aborts a waiting game", async () => {
+      // Arrange
+      const server = createFakeServer();
+      await renderLiveGame("waiting");
+
+      // Act
+      await userEvent.click(screen.getByRole("button", { name: "Abort game" }));
+
+      // Assert
+      expect(server.connection.abortGame).toHaveBeenCalledOnce();
+    });
+
     it("shows check when the player's king is attacked", async () => {
       // Arrange
       const server = createFakeServer();

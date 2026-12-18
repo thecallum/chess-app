@@ -176,6 +176,26 @@ test("both players see the result when a player resigns", async ({
   await guest.close();
 });
 
+test("the host sees the game end when they abort while waiting for an opponent", async ({
+  page,
+}) => {
+  // The host creates a game as white and opens it. Nobody joins.
+  await post(page.request, "/session");
+  const game = await post(page.request, "/games", { colour: "white" });
+  await page.goto(`/play/games/${game.gameId}`);
+  await expect(
+    page.getByRole("dialog", { name: /waiting for your opponent/i }),
+  ).toBeVisible();
+
+  // The host aborts, and the server's reply ends the game on their page.
+  await page.getByRole("button", { name: "Abort game" }).click();
+
+  await expect(
+    page.getByRole("dialog", { name: /waiting for your opponent/i }),
+  ).toBeHidden();
+  await expect(page.getByRole("dialog", { name: "Game over" })).toBeVisible();
+});
+
 test("a player who reloads mid-game carries on where they left off", async ({
   page,
   browser,

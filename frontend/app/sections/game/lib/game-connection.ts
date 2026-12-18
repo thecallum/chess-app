@@ -30,6 +30,7 @@ export type GameConnection = {
   sendMove(currentMove: number, intent: MoveIntent): Promise<void>;
   confirmGameEnd(): Promise<void>;
   resign(): Promise<void>;
+  abortGame(): Promise<void>;
   offerDraw(): Promise<void>;
   acceptDraw(): Promise<void>;
   rejectDraw(): Promise<void>;
@@ -66,6 +67,7 @@ export function createGameConnection(gameId: string): GameConnection {
       );
     },
     resign: () => connection.invoke("Resign", gameId),
+    abortGame: () => connection.invoke("AbortGame", gameId),
     offerDraw: () => connection.invoke("OfferDraw", gameId),
     acceptDraw: () => connection.invoke("AcceptDraw", gameId),
     rejectDraw: () => connection.invoke("RejectDraw", gameId),

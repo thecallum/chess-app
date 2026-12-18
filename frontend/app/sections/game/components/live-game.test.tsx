@@ -86,6 +86,7 @@ function mockHandler({
     drawWasDeclined: false,
     play: vi.fn(),
     resign,
+    abortGame: vi.fn(),
     offerDraw: vi.fn(),
     acceptDraw: vi.fn(),
     rejectDraw: vi.fn(),
