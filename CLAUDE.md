@@ -1,6 +1,6 @@
 # Chess App
 
-A multiplayer web chess app (v1: guests, invite-code games, one time control). Architecture lives in [docs/architecture.md](docs/architecture.md), with working notes in [docs/v1-project-notes.md](docs/v1-project-notes.md). Update the architecture summary when a decision changes.
+A multiplayer web chess app (v1: guests, invite-code games, one time control). The architecture overview and key decisions are in [README.md](README.md). Update it when a decision changes.
 
 ## Working rules
 
